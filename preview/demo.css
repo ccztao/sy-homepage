@@ -1,0 +1,17 @@
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--b3-theme-background, #ffffff);
+    font-family:
+        -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+}
+
+#app {
+    height: 100%;
+}

@@ -1,0 +1,26 @@
+{
+  "name": "sy-homepage",
+  "version": "0.2.4",
+  "private": true,
+  "type": "module",
+  "description": "SiYuan plugin: a calm home page for your notes",
+  "scripts": {
+    "dev": "cross-env NODE_ENV=development vite build --watch",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "package": "npm run build && node scripts/package.mjs",
+    "preview": "vite build && esbuild preview/demo.ts --bundle --format=iife --outfile=preview/demo.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "cross-env": "^7.0.3",
+    "esbuild": "^0.21.5",
+    "sass": "^1.83.0",
+    "siyuan": "1.2.9",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11"
+  },
+  "dependencies": {
+    "lunar-javascript": "^1.7.8"
+  }
+}

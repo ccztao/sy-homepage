@@ -1,0 +1,46 @@
+export type ModuleId =
+    | "recent"
+    | "favorites"
+    | "notebooks"
+    | "heatmap"
+    | "calendar"
+    | "almanac"
+    | "tasks"
+    | "reminders";
+
+export interface HomeModule {
+    id: ModuleId;
+    labelKey: string;
+}
+
+export const HOME_MODULES: HomeModule[] = [
+    { id: "recent", labelKey: "moduleRecent" },
+    { id: "favorites", labelKey: "moduleFavorites" },
+    { id: "notebooks", labelKey: "moduleNotebooks" },
+    { id: "heatmap", labelKey: "moduleHeatmap" },
+    { id: "calendar", labelKey: "moduleCalendar" },
+    { id: "almanac", labelKey: "moduleAlmanac" },
+    { id: "tasks", labelKey: "moduleTasks" },
+    { id: "reminders", labelKey: "moduleReminders" },
+];
+
+export const DEFAULT_MODULES: ModuleId[] = HOME_MODULES.map(module => module.id);
+
+export type ModuleSize = "1x1" | "1x2" | "2x1" | "2x2";
+
+export const MODULE_SIZES: ModuleSize[] = ["1x1", "1x2", "2x1", "2x2"];
+
+export const DEFAULT_MODULE_SIZES: Record<ModuleId, ModuleSize> = {
+    recent: "2x2",
+    favorites: "1x1",
+    notebooks: "1x2",
+    heatmap: "2x1",
+    calendar: "2x2",
+    almanac: "1x1",
+    tasks: "2x2",
+    reminders: "2x1",
+};
+
+export function parseModuleSize(value: unknown): ModuleSize {
+    return MODULE_SIZES.includes(value as ModuleSize) ? (value as ModuleSize) : "1x1";
+}
