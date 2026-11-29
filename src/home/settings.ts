@@ -54,7 +54,7 @@ export class SettingsDialog {
 
         const dialog = new Dialog({
             title: t("settingsTitle"),
-            width: window.innerWidth <= 720 ? "92vw" : "560px",
+            width: window.innerWidth <= 720 ? "92vw" : "min(560px, calc(100vw - 48px))",
             content,
             destroyCallback: () => {
                 if (this.dialog === dialog) this.dialog = null;
