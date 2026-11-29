@@ -1365,6 +1365,38 @@
 
 .syh-settings {
     padding-top: 6px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.b3-dialog__content.syh-settings {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.syh-settings .syh-setting {
+    min-width: 0;
+}
+
+.syh-settings .syh-setting__copy {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.syh-settings .syh-setting__title,
+.syh-settings .syh-setting__desc {
+    overflow-wrap: anywhere;
+}
+
+.syh-settings .syh-notebook-picks,
+.syh-settings .syh-module-picks {
+    min-width: 0;
 }
 
 .syh-setting {
