@@ -1,6 +1,7 @@
 import { Dialog, Plugin, expandDocTree, openTab, platformUtils, showMessage } from "siyuan";
 import "./styles.scss";
 import { createDocument, ensureDailyNote, loadHomeData, searchDocuments, setDocumentFavorite, setTaskDone } from "./home/api";
+import { loadWeather } from "./home/weather";
 import { SYH_ICONS } from "./home/icons";
 import { createT, isChineseLocale, type T } from "./home/i18n";
 import { NewDocDialog } from "./home/newDoc";
@@ -13,7 +14,7 @@ const TAB_TYPE = "home";
 const SETTINGS_FILE = "settings.json";
 
 export default class HomepagePlugin extends Plugin {
-    readonly version = "0.2.4";
+    readonly version = "0.2.5";
     t!: T;
     settings: HomeSettings = { ...DEFAULT_SETTINGS };
 
@@ -160,6 +161,7 @@ export default class HomepagePlugin extends Plugin {
                 }
             },
             notifyTaskManager: () => notifyTaskManager(),
+            loadWeather: force => loadWeather(this.settings.weatherCity, force),
             setSearchTarget: id => this.updateSetting("searchTarget", id),
             openWebSearch: url => this.openWebSearch(url),
             openNativeSearch: query => this.openNativeSearch(query),
@@ -205,6 +207,30 @@ export default class HomepagePlugin extends Plugin {
                                 : DEFAULT_MODULE_SIZES[module.id],
                         ])
                     ),
+                    weatherCity:
+                        raw.weatherCity &&
+                        typeof raw.weatherCity === "object" &&
+                        typeof raw.weatherCity.name === "string" &&
+                        Number.isFinite(Number(raw.weatherCity.latitude)) &&
+                        Number.isFinite(Number(raw.weatherCity.longitude))
+                            ? {
+                                  name: String(raw.weatherCity.name),
+                                  latitude: Number(raw.weatherCity.latitude),
+                                  longitude: Number(raw.weatherCity.longitude),
+                                  timezone:
+                                      typeof raw.weatherCity.timezone === "string"
+                                          ? raw.weatherCity.timezone
+                                          : undefined,
+                                  admin1:
+                                      typeof raw.weatherCity.admin1 === "string"
+                                          ? raw.weatherCity.admin1
+                                          : undefined,
+                                  country:
+                                      typeof raw.weatherCity.country === "string"
+                                          ? raw.weatherCity.country
+                                          : undefined,
+                              }
+                            : null,
                 };
             }
         } catch (error) {
@@ -407,7 +433,7 @@ export default class HomepagePlugin extends Plugin {
         }
     }
 
-    private isZh(): boolean {
+    isZh(): boolean {
         const lang = (window as any).siyuan?.config?.lang || navigator.language;
         return isChineseLocale(lang);
     }
