@@ -117,5 +117,6 @@
   "taskComplete": "标记完成",
   "taskOpen": "打开关联文档",
   "taskDoneFailed": "同步事项管理失败",
-  "dailyNoteFailed": "创建当天日记失败"
+  "dailyNoteFailed": "创建当天日记失败",
+  "tasksRefresh": "刷新待办"
 }
