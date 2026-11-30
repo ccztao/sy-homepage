@@ -1,6 +1,6 @@
 {
   "name": "sy-homepage",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "private": true,
   "type": "module",
   "description": "SiYuan plugin: a calm home page for your notes",
