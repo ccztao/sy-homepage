@@ -600,6 +600,10 @@ export class HomeView {
             this.port.openSettings();
             return;
         }
+        if (target.closest('[data-act="tasks-refresh"]')) {
+            void this.refreshTasks();
+            return;
+        }
         const taskCheck = target.closest<HTMLElement>("[data-task]");
         if (taskCheck?.dataset.task) {
             event.preventDefault();
@@ -864,7 +868,8 @@ export class HomeView {
                         this.moduleCard("almanac", this.t(module.labelKey), "", this.almanacBody())
                     );
                     break;
-                case "tasks":
+                case "tasks": {
+                    const refresh = `<button type="button" class="syh-card__action syh-task-refresh" data-act="tasks-refresh" title="${escapeHtml(this.t("tasksRefresh"))}" aria-label="${escapeHtml(this.t("tasksRefresh"))}">${iconSvg("iconSyhRefresh")}</button>`;
                     cards.push(
                         this.moduleCard(
                             "tasks",
@@ -872,10 +877,12 @@ export class HomeView {
                             formatNumber(data.tasks.length),
                             data.tasks.length
                                 ? this.tasksBody(data.tasks)
-                                : this.emptyState(this.t("tasksEmpty"))
+                                : this.emptyState(this.t("tasksEmpty")),
+                            refresh
                         )
                     );
                     break;
+                }
                 case "reminders":
                     cards.push(
                         this.moduleCard(
@@ -1014,11 +1021,18 @@ export class HomeView {
             await this.port.setTaskDone(id, true);
             if (this.data) this.data.tasks = this.data.tasks.filter(task => task.id !== id);
             this.renderCustom();
+            this.port.notifyTaskManager?.();
+            void this.load(false);
         } catch (error) {
             console.warn("[sy-homepage] failed to complete task", error);
         } finally {
             this.taskPending.delete(id);
         }
+    }
+
+    private async refreshTasks(): Promise<void> {
+        this.port.notifyTaskManager?.();
+        await this.load(false);
     }
 
     private almanacBody(): string {
