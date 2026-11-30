@@ -117,5 +117,6 @@
   "taskComplete": "Mark complete",
   "taskOpen": "Open linked document",
   "taskDoneFailed": "Could not sync the task",
-  "dailyNoteFailed": "Could not create the daily note"
+  "dailyNoteFailed": "Could not create the daily note",
+  "tasksRefresh": "Refresh tasks"
 }
