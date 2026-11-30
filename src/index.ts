@@ -159,6 +159,7 @@ export default class HomepagePlugin extends Plugin {
                     throw error;
                 }
             },
+            notifyTaskManager: () => notifyTaskManager(),
             setSearchTarget: id => this.updateSetting("searchTarget", id),
             openWebSearch: url => this.openWebSearch(url),
             openNativeSearch: query => this.openNativeSearch(query),
@@ -409,5 +410,20 @@ export default class HomepagePlugin extends Plugin {
     private isZh(): boolean {
         const lang = (window as any).siyuan?.config?.lang || navigator.language;
         return isChineseLocale(lang);
+    }
+}
+
+function notifyTaskManager(): void {
+    try {
+        const app = (window as any).siyuan?.ws?.app;
+        const plugins = app?.plugins;
+        const list: any[] = Array.isArray(plugins)
+            ? plugins
+            : Array.from(plugins?.values?.() || []);
+        const task = list.find((item: any) => item?.name === "sy-task-manage");
+        const store = task?.store;
+        if (store && typeof store.load === "function") void store.load();
+    } catch (error) {
+        console.warn("[sy-homepage] failed to notify task manager", error);
     }
 }
