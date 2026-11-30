@@ -2,7 +2,7 @@
   "name": "sy-homepage",
   "author": "ccztao",
   "url": "https://github.com/ccztao/sy-homepage",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "minAppVersion": "3.1.0",
   "disabledInPublish": true,
   "backends": [
@@ -17,8 +17,8 @@
     "en_US": "Minimal Home"
   },
   "description": {
-    "default": "A quiet, restrained two-mode Minimal Home for SiYuan: Minimal shows recent notes, favorites and notebooks; Custom offers a heatmap, calendar, almanac, tasks and birthdays. Search opens the native global search. Pairs well with Task Manager and Mankeep Contacts.",
-    "zh_CN": "简洁的思源极简主页：精简模式看最近/收藏/笔记本；自定义模式可选热力、日历、黄历、待办、纪念日/生日等模块；搜索直接调用原生全局搜索。建议搭配「事项管理」与「Mankeep 人脉」。"
+    "default": "A quiet, restrained two-mode Minimal Home for SiYuan: Minimal shows recent notes, favorites and notebooks; Custom offers a heatmap, calendar, almanac, tasks, birthdays and weather. Checking a task syncs Task Manager immediately. Search opens the native global search. Pairs well with Task Manager and Mankeep Contacts.",
+    "zh_CN": "简洁的思源极简主页：精简模式看最近/收藏/笔记本；自定义模式可选热力、日历、黄历、待办、纪念日/生日、天气等模块；待办勾选立即同步事项管理；搜索直接调用原生全局搜索。建议搭配「事项管理」与「Mankeep 人脉」。"
   },
   "readme": {
     "default": "README.md",
