@@ -20,6 +20,7 @@ import {
 } from "./format";
 import type { T } from "./i18n";
 import { SEARCH_TARGETS, searchTargetById, type SearchTarget } from "./searchTargets";
+import { cityLabel, weatherCodeInfo } from "./weather";
 import {
     SEARCH_PAGE_SIZE,
     type DailyNote,
@@ -32,6 +33,7 @@ import {
     type PageMode,
     type RecentDoc,
     type Reminder,
+    type WeatherInfo,
 } from "./types";
 import type { SearchHit } from "./types";
 
@@ -106,6 +108,9 @@ export class HomeView {
     private calendarCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
     private dailyNotePending = new Set<string>();
     private taskPending = new Set<string>();
+    private weather: WeatherInfo | null = null;
+    private weatherLoading = false;
+    private weatherError = false;
     private activeIndex = -1;
     private panelOpen = false;
     private readyAnimated = false;
@@ -190,11 +195,14 @@ export class HomeView {
             (settings.customModules || []).join("|") !== (this.settings.customModules || []).join("|");
         const sizesChanged =
             JSON.stringify(settings.customSizes || {}) !== JSON.stringify(this.settings.customSizes || {});
+        const weatherChanged =
+            JSON.stringify(settings.weatherCity || null) !== JSON.stringify(this.settings.weatherCity || null);
         this.settings = settings;
         this.renderClock();
         const target = searchTargetById(settings.searchTarget);
         if (target.id !== this.target.id) this.applyTarget(target, false);
         if (modeChanged || modulesChanged || sizesChanged) this.applyModeUI();
+        if (weatherChanged) void this.loadWeather(true);
     }
 
     getData(): HomeData | null {
@@ -448,6 +456,7 @@ export class HomeView {
             if (this.destroyed || token !== this.loadToken) return;
             this.data = data;
             this.renderData();
+            void this.loadWeather(false);
         } catch (error) {
             if (this.destroyed || token !== this.loadToken) return;
             console.warn("[sy-homepage] failed to load home data", error);
@@ -602,6 +611,10 @@ export class HomeView {
         }
         if (target.closest('[data-act="tasks-refresh"]')) {
             void this.refreshTasks();
+            return;
+        }
+        if (target.closest('[data-act="weather-refresh"]')) {
+            void this.loadWeather(true);
             return;
         }
         const taskCheck = target.closest<HTMLElement>("[data-task]");
@@ -868,6 +881,19 @@ export class HomeView {
                         this.moduleCard("almanac", this.t(module.labelKey), "", this.almanacBody())
                     );
                     break;
+                case "weather": {
+                    const refresh = `<button type="button" class="syh-card__action syh-weather-refresh" data-act="weather-refresh" title="${escapeHtml(this.t("weatherRefresh"))}" aria-label="${escapeHtml(this.t("weatherRefresh"))}">${iconSvg("iconSyhRefresh")}</button>`;
+                    cards.push(
+                        this.moduleCard(
+                            "weather",
+                            this.t(module.labelKey),
+                            "",
+                            this.weatherBody(),
+                            refresh
+                        )
+                    );
+                    break;
+                }
                 case "tasks": {
                     const refresh = `<button type="button" class="syh-card__action syh-task-refresh" data-act="tasks-refresh" title="${escapeHtml(this.t("tasksRefresh"))}" aria-label="${escapeHtml(this.t("tasksRefresh"))}">${iconSvg("iconSyhRefresh")}</button>`;
                     cards.push(
@@ -1033,6 +1059,80 @@ export class HomeView {
     private async refreshTasks(): Promise<void> {
         this.port.notifyTaskManager?.();
         await this.load(false);
+    }
+
+    private async loadWeather(force = false): Promise<void> {
+        if (!this.settings.weatherCity) {
+            this.weather = null;
+            this.weatherLoading = false;
+            this.weatherError = false;
+            this.renderCustom();
+            return;
+        }
+        this.weatherLoading = true;
+        this.weatherError = false;
+        this.renderCustom();
+        try {
+            const weather = await this.port.loadWeather(force);
+            if (this.destroyed) return;
+            this.weather = weather;
+            this.weatherError = !weather;
+        } catch (error) {
+            console.warn("[sy-homepage] failed to load weather", error);
+            if (this.destroyed) return;
+            this.weather = null;
+            this.weatherError = true;
+        } finally {
+            this.weatherLoading = false;
+            if (!this.destroyed) this.renderCustom();
+        }
+    }
+
+    private weatherBody(): string {
+        if (!this.settings.weatherCity) {
+            return `<div class="syh-empty syh-weather-empty">
+  <div class="syh-empty__title">${escapeHtml(this.t("weatherSetCity"))}</div>
+  <div class="syh-empty__hint">${escapeHtml(this.t("weatherSetCityHint"))}</div>
+  <button type="button" class="b3-button b3-button--text" data-act="custom-settings">${escapeHtml(
+      this.t("weatherSetCityAction")
+  )}</button>
+</div>`;
+        }
+        if (!this.weather) {
+            return `<div class="syh-empty syh-weather-empty">
+  <div class="syh-empty__title">${escapeHtml(
+      this.weatherError ? this.t("weatherError") : this.t("weatherLoading")
+  )}</div>
+  ${this.weatherError ? `<div class="syh-empty__hint">${escapeHtml(this.t("weatherErrorHint"))}</div>` : ""}
+</div>`;
+        }
+        const info = this.weather;
+        const code = weatherCodeInfo(info.code);
+        const time = new Intl.DateTimeFormat(this.zh ? "zh-CN" : "en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+        }).format(new Date(info.updatedAt));
+        return `<div class="syh-weather">
+  <div class="syh-weather__main">
+    <span class="syh-weather__icon">${iconSvg(code.icon)}</span>
+    <span class="syh-weather__reading">
+      <span class="syh-weather__temp">${Math.round(info.temperature)}°</span>
+      <span class="syh-weather__condition">${escapeHtml(this.t(code.labelKey))}</span>
+    </span>
+  </div>
+  <div class="syh-weather__details">
+    <span>${escapeHtml(this.t("weatherHigh"))} ${Math.round(info.high)}°</span>
+    <span>${escapeHtml(this.t("weatherLow"))} ${Math.round(info.low)}°</span>
+    <span>${escapeHtml(this.t("weatherFeels"))} ${Math.round(info.apparent)}°</span>
+    <span>${escapeHtml(this.t("weatherHumidity"))} ${Math.round(info.humidity)}%</span>
+    <span>${escapeHtml(this.t("weatherWind"))} ${Math.round(info.wind)} km/h</span>
+  </div>
+  <div class="syh-weather__foot">
+    <span class="syh-weather__city">${escapeHtml(cityLabel(info.city))}</span>
+    <span class="syh-weather__updated">${escapeHtml(this.t("weatherUpdated", time))}</span>
+  </div>
+</div>`;
     }
 
     private almanacBody(): string {
