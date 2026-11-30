@@ -6,7 +6,8 @@ export type ModuleId =
     | "calendar"
     | "almanac"
     | "tasks"
-    | "reminders";
+    | "reminders"
+    | "weather";
 
 export interface HomeModule {
     id: ModuleId;
@@ -22,6 +23,7 @@ export const HOME_MODULES: HomeModule[] = [
     { id: "almanac", labelKey: "moduleAlmanac" },
     { id: "tasks", labelKey: "moduleTasks" },
     { id: "reminders", labelKey: "moduleReminders" },
+    { id: "weather", labelKey: "moduleWeather" },
 ];
 
 export const DEFAULT_MODULES: ModuleId[] = HOME_MODULES.map(module => module.id);
@@ -39,6 +41,7 @@ export const DEFAULT_MODULE_SIZES: Record<ModuleId, ModuleSize> = {
     almanac: "1x1",
     tasks: "2x2",
     reminders: "2x1",
+    weather: "2x1",
 };
 
 export function parseModuleSize(value: unknown): ModuleSize {
