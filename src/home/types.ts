@@ -61,6 +61,28 @@ export interface DailyNote {
     title: string;
 }
 
+export interface WeatherCity {
+    name: string;
+    latitude: number;
+    longitude: number;
+    timezone?: string;
+    admin1?: string;
+    country?: string;
+}
+
+export interface WeatherInfo {
+    city: WeatherCity;
+    temperature: number;
+    apparent: number;
+    humidity: number;
+    wind: number;
+    code: number;
+    isDay: boolean;
+    high: number;
+    low: number;
+    updatedAt: number;
+}
+
 export interface HomeData {
     stats: HomeStats;
     recent: RecentDoc[];
@@ -95,6 +117,7 @@ export interface HomeSettings {
     pageMode: PageMode;
     customModules: string[];
     customSizes: Record<string, ModuleSize>;
+    weatherCity: WeatherCity | null;
 }
 
 export const DEFAULT_SETTINGS: HomeSettings = {
@@ -106,6 +129,7 @@ export const DEFAULT_SETTINGS: HomeSettings = {
     pageMode: "classic",
     customModules: [...DEFAULT_MODULES],
     customSizes: { ...DEFAULT_MODULE_SIZES },
+    weatherCity: null,
 };
 
 export const SEARCH_PAGE_SIZE = 8;
@@ -122,6 +146,7 @@ export interface HomePort {
     ensureDailyNote(date: string): Promise<string>;
     setTaskDone(id: string, done: boolean): Promise<void>;
     notifyTaskManager?: () => void;
+    loadWeather(force?: boolean): Promise<WeatherInfo | null>;
     setSearchTarget(id: string): void;
     openWebSearch(url: string): void;
     openNativeSearch(query: string): void;
