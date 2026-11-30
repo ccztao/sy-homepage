@@ -121,6 +121,7 @@ export interface HomePort {
     setModuleSize(id: string, size: string): void;
     ensureDailyNote(date: string): Promise<string>;
     setTaskDone(id: string, done: boolean): Promise<void>;
+    notifyTaskManager?: () => void;
     setSearchTarget(id: string): void;
     openWebSearch(url: string): void;
     openNativeSearch(query: string): void;
