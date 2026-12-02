@@ -2,7 +2,7 @@ import { HomeView } from "../src/home/view";
 import { SYH_ICONS } from "../src/home/icons";
 import { createT } from "../src/home/i18n";
 import zh from "../public/i18n/zh_CN.json";
-import type { HomeData, HomePort, SearchHit } from "../src/home/types";
+import type { HomeData, HomePort, SearchHit, WeatherInfo } from "../src/home/types";
 
 const now = Date.now();
 const minutes = (value: number) => Math.floor((now - value * 60_000) / 1000);
@@ -149,6 +149,11 @@ const data: HomeData = {
         { id: "t2", title: "准备周会", status: "todo", date: "2026-11-27", projectName: "工作" },
         { id: "t3", title: "阅读清单", status: "todo", projectName: "阅读" },
     ],
+    checkins: [
+        { id: "c1", title: "读书", color: "#7c5cf3", target: 3, unit: "次", count: 2, success: false },
+        { id: "c2", title: "跑步", color: "#20b084", target: 1, unit: "次", count: 1, success: true },
+        { id: "c3", title: "冥想", color: "#e08a45", target: 1, unit: "次", count: 0, success: false },
+    ],
     reminders: [
         {
             id: "r1",
@@ -188,6 +193,26 @@ const titleHits: SearchHit[] = [
     { id: "d12", title: "建筑材料清单", icon: "", notebookId: "6", notebookName: "建筑", parentPath: "材料" },
 ];
 
+const demoWeather: WeatherInfo = {
+    city: {
+        name: "杭州",
+        admin1: "浙江",
+        country: "中国",
+        latitude: 30.29365,
+        longitude: 120.16142,
+        timezone: "Asia/Shanghai",
+    },
+    temperature: 18,
+    apparent: 17,
+    humidity: 62,
+    wind: 8,
+    code: 1,
+    isDay: true,
+    high: 23,
+    low: 12,
+    updatedAt: Date.now(),
+};
+
 const port: HomePort = {
     load: async () => {
         await new Promise(resolve => setTimeout(resolve, 120));
@@ -213,6 +238,8 @@ const port: HomePort = {
         return "d1";
     },
     setTaskDone: async (id, done) => console.log("task done", id, done),
+    toggleCheckin: async (id, date) => console.log("check-in", id, date),
+    loadWeather: async () => demoWeather,
     newDoc: () => console.log("new doc"),
     openSettings: () => console.log("settings"),
 };
@@ -238,6 +265,8 @@ const view = new HomeView(
         customModules: [
             "recent",
             "favorites",
+            "weather",
+            "checkin",
             "notebooks",
             "heatmap",
             "calendar",
@@ -245,6 +274,7 @@ const view = new HomeView(
             "tasks",
             "reminders",
         ],
+        weatherCity: demoWeather.city,
         customSizes: {
             recent: "2x2",
             favorites: "1x1",
@@ -254,6 +284,8 @@ const view = new HomeView(
             almanac: "1x1",
             tasks: "2x2",
             reminders: "2x1",
+            weather: "2x1",
+            checkin: "2x2",
         },
     },
     t,

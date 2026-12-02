@@ -1,7 +1,7 @@
 import { fetchSyncPost } from "siyuan";
 import { Lunar, Solar } from "lunar-javascript";
 import { parentPath } from "./format";
-import type { DailyNote, HeatDay, HomeData, HomeStats, HomeTask, NotebookInfo, RecentDoc, Reminder, SearchHit, SearchResult } from "./types";
+import type { DailyNote, HeatDay, HomeCheckin, HomeData, HomeStats, HomeTask, NotebookInfo, RecentDoc, Reminder, SearchHit, SearchResult } from "./types";
 
 interface RawNotebook {
     id: string;
@@ -52,6 +52,11 @@ interface ModifiedRow {
 }
 
 const FAVORITE_ATTR = "custom-sy-homepage-fav";
+const CHECKIN_PATH = "/data/storage/petal/sy-task-manage/checkins.json";
+
+function dateKey(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 
 async function api<T>(url: string, payload: Record<string, unknown> = {}): Promise<T> {
     const response: any = await fetchSyncPost(url, payload);
@@ -93,7 +98,7 @@ export async function loadHomeData(limit = 10, excludedNotebooks: string[] = [])
     const excludedClause = excludedNotebooks.length
         ? ` AND box NOT IN (${excludedNotebooks.map(sqlString).join(",")})`
         : "";
-    const [notebookResult, counts, statsRows, favoriteRows, modifiedRows, heatRows, dailyRows, tasks, reminders] = await Promise.all([
+    const [notebookResult, counts, statsRows, favoriteRows, modifiedRows, heatRows, dailyRows, tasks, reminders, checkins] = await Promise.all([
         api<{ notebooks?: RawNotebook[] }>("/api/notebook/lsNotebooks"),
         sql("SELECT box, COUNT(*) AS c FROM blocks WHERE type = 'd' GROUP BY box"),
         sql(
@@ -122,6 +127,7 @@ export async function loadHomeData(limit = 10, excludedNotebooks: string[] = [])
         ),
         loadTasks(),
         loadReminders(),
+        loadCheckins(),
     ]);
 
     const rawNotebooks = (notebookResult?.notebooks || []).filter(item => item && item.id && !item.closed);
@@ -214,6 +220,7 @@ export async function loadHomeData(limit = 10, excludedNotebooks: string[] = [])
         heatmap,
         tasks,
         reminders,
+        checkins,
         dailyNotes,
         updatedAt: Date.now(),
     };
@@ -310,6 +317,79 @@ export async function setTaskDone(id: string, done: boolean): Promise<void> {
     (task as any).completedAt = done ? Date.now() : null;
     (task as any).updatedAt = Date.now();
     await writePluginFile(path, tasks, "tasks.json");
+}
+
+interface CheckinRecord {
+    id: string;
+    title?: string;
+    color?: string;
+    target?: number;
+    unit?: string;
+    archived?: boolean;
+    sort?: number;
+    records?: Record<
+        string,
+        {
+            at?: number;
+            count?: number;
+            target?: number;
+            success?: boolean;
+            mood?: number | null;
+            events?: Array<{ at?: number; mood?: number | null }>;
+            logBlockId?: string | null;
+        }
+    >;
+    updatedAt?: number;
+    createdAt?: number;
+}
+
+async function loadCheckins(): Promise<HomeCheckin[]> {
+    const raw = await readPluginJson<CheckinRecord[]>(CHECKIN_PATH);
+    const today = dateKey(new Date());
+    return (Array.isArray(raw) ? raw : [])
+        .filter(item => item && item.id && item.title && !item.archived)
+        .sort((a, b) => (a.sort || 0) - (b.sort || 0))
+        .map(item => {
+            const record = item.records?.[today];
+            const target = Math.max(1, Number(item.target) || Number(record?.target) || 1);
+            const count = Math.max(0, Number(record?.count) || 0);
+            return {
+                id: item.id,
+                title: String(item.title),
+                color: item.color || "#20b084",
+                target,
+                unit: item.unit?.trim() || "次",
+                count,
+                success: !!record?.success,
+            };
+        });
+}
+
+export async function toggleCheckin(id: string, date: string): Promise<void> {
+    const raw = await readPluginJson<CheckinRecord[]>(CHECKIN_PATH);
+    if (!Array.isArray(raw)) throw new Error("checkins.json is not available");
+    const item = raw.find(entry => entry.id === id);
+    if (!item) throw new Error("check-in not found");
+    const records = { ...(item.records || {}) };
+    const record = records[date];
+    if (record?.success) {
+        delete records[date];
+    } else {
+        const target = Math.max(1, Number(item.target) || Number(record?.target) || 1);
+        const count = Math.max(0, Number(record?.count) || 0) + 1;
+        const at = Date.now();
+        records[date] = {
+            ...(record || {}),
+            at,
+            count,
+            target,
+            success: true,
+            events: [...(record?.events || []), { at, mood: null }],
+        };
+    }
+    item.records = records;
+    item.updatedAt = Date.now();
+    await writePluginFile(CHECKIN_PATH, raw, "checkins.json");
 }
 
 async function loadTasks(): Promise<HomeTask[]> {

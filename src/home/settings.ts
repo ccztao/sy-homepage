@@ -1,6 +1,7 @@
 import { Dialog } from "siyuan";
 import type HomepagePlugin from "../index";
 import { fetchNotebooks } from "./api";
+import { cityLabel, searchCities } from "./weather";
 import { HOME_MODULES } from "./modules";
 import { escapeHtml } from "./format";
 import type { HomeSettings } from "./types";
@@ -23,10 +24,33 @@ export class SettingsDialog {
   <input type="checkbox" class="b3-switch" data-key="${key}"${checked ? " checked" : ""} />
 </label>`;
 
+        const weatherCity = settings.weatherCity;
+        const cityBlock = `<div class="syh-setting-block">
+  <div class="syh-setting__title">${escapeHtml(t("weatherCityTitle"))}</div>
+  <div class="syh-setting__desc">${escapeHtml(t("weatherCityDesc"))}</div>
+  <div class="syh-city-row">
+    <span class="syh-city-current" data-role="weather-city-current">${escapeHtml(
+        weatherCity ? cityLabel(weatherCity) : t("weatherNoCity")
+    )}</span>
+    <button type="button" class="b3-button b3-button--text" data-act="weather-city-clear">${escapeHtml(
+        t("weatherClearCity")
+    )}</button>
+  </div>
+  <div class="syh-city-search">
+    <input class="b3-text-field" data-role="weather-city-input" placeholder="${escapeHtml(
+        t("weatherSearchPlaceholder")
+    )}" />
+    <button type="button" class="b3-button b3-button--outline" data-act="weather-city-search">${escapeHtml(
+        t("weatherSearch")
+    )}</button>
+  </div>
+  <div class="syh-city-results" data-role="weather-city-results"></div>
+</div>`;
         const content = `<div class="b3-dialog__content syh-dialog syh-settings">
   ${row("autoOpen", t("settingAutoOpen"), t("settingAutoOpenDesc"), settings.autoOpen)}
   ${row("topBar", t("settingTopBar"), t("settingTopBarDesc"), settings.topBar)}
   ${row("lunar", t("settingLunar"), t("settingLunarDesc"), settings.lunar)}
+  ${cityBlock}
   <div class="syh-setting-block">
     <div class="syh-setting__title">${escapeHtml(t("settingExcludeNotebooks"))}</div>
     <div class="syh-setting__desc">${escapeHtml(t("settingExcludeNotebooksDesc"))}</div>
@@ -82,6 +106,66 @@ export class SettingsDialog {
                     .concat(checked.filter(id => !current.includes(id)));
                 this.plugin.updateSetting("customModules", ordered);
             });
+        });
+
+        const cityInput = element.querySelector<HTMLInputElement>('[data-role="weather-city-input"]');
+        const cityResults = element.querySelector<HTMLElement>('[data-role="weather-city-results"]');
+        const cityCurrent = element.querySelector<HTMLElement>('[data-role="weather-city-current"]');
+        const runCitySearch = () => {
+            const keyword = cityInput?.value.trim() || "";
+            if (!keyword || !cityResults) return;
+            cityResults.innerHTML = `<span class="syh-setting__desc">${escapeHtml(t("weatherLoading"))}</span>`;
+            void searchCities(keyword, this.plugin.isZh() ? "zh" : "en")
+                .then(cities => {
+                    if (!cityResults) return;
+                    if (!cities.length) {
+                        cityResults.innerHTML = `<span class="syh-setting__desc">${escapeHtml(
+                            t("weatherNoResults")
+                        )}</span>`;
+                        return;
+                    }
+                    cityResults.innerHTML = cities
+                        .map(
+                            (city, index) => `<button type="button" class="syh-city-result" data-city-index="${index}">
+  <span class="syh-city-result__name">${escapeHtml(cityLabel(city))}</span>
+  <span class="syh-city-result__sub">${escapeHtml(
+      [city.admin1, city.country].filter(Boolean).join(" · ")
+  )}</span>
+</button>`
+                        )
+                        .join("");
+                    cityResults.querySelectorAll<HTMLButtonElement>("[data-city-index]").forEach(button => {
+                        button.addEventListener("click", () => {
+                            const city = cities[Number(button.dataset.cityIndex)];
+                            if (!city) return;
+                            this.plugin.updateSetting("weatherCity", city);
+                            if (cityCurrent) cityCurrent.textContent = cityLabel(city);
+                            if (cityResults) cityResults.innerHTML = "";
+                            if (cityInput) cityInput.value = "";
+                        });
+                    });
+                })
+                .catch(error => {
+                    console.warn("[sy-homepage] failed to search cities", error);
+                    if (cityResults) {
+                        cityResults.innerHTML = `<span class="syh-setting__desc">${escapeHtml(
+                            t("weatherSearchFailed")
+                        )}</span>`;
+                    }
+                });
+        };
+        element.querySelector('[data-act="weather-city-search"]')?.addEventListener("click", runCitySearch);
+        cityInput?.addEventListener("keydown", event => {
+            if (event.key === "Enter" && !event.isComposing) {
+                event.preventDefault();
+                runCitySearch();
+            }
+        });
+        element.querySelector('[data-act="weather-city-clear"]')?.addEventListener("click", () => {
+            this.plugin.updateSetting("weatherCity", null);
+            if (cityCurrent) cityCurrent.textContent = t("weatherNoCity");
+            if (cityResults) cityResults.innerHTML = "";
+            if (cityInput) cityInput.value = "";
         });
 
         const picks = element.querySelector<HTMLElement>('[data-role="notebook-picks"]');

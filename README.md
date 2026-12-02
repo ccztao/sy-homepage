@@ -4,6 +4,13 @@ A quiet, restrained home page for SiYuan with two modes: **Minimal** and **Custo
 
 ![Minimal mode](preview.png)
 
+## What's new (0.2.6)
+
+- **Check-ins** — the new Today's Check-ins module reads Task Manager check-ins, shows today's progress and target, and syncs check-in/undo back immediately.
+- **Weather fix** — weather and city search now go through the SiYuan kernel proxy, avoiding renderer network limits.
+- **Task sync** — checking a task updates locally first, then notifies Task Manager; the header now has a manual refresh.
+- **UI** — custom modules support 1×1 / 1×2 / 2×1 / 2×2 sizes; the settings dialog adapts to small screens.
+
 ## Two modes
 
 - **Minimal** — recent notes, favorites and notebooks, on one screen.
@@ -21,10 +28,16 @@ A quiet, restrained home page for SiYuan with two modes: **Minimal** and **Custo
 | Activity heatmap | Note edits over the last 52 weeks. |
 | Calendar | Month view with Gregorian and lunar dates, solar terms and festivals/holidays; days with a daily note show a dot and open it, while blank days create that day's daily note; switch months. |
 | Almanac | Lunar date, ganzhi, auspicious/inauspicious activities and solar terms (bundled lunar-javascript). |
-| Tasks | Open tasks from Task Manager `sy-task-manage`; check to complete and write back to `tasks.json`; click to open the linked or project document. |
+| Tasks | Open tasks from Task Manager `sy-task-manage`; checking updates the homepage immediately, notifies Task Manager to reload, and writes back to `tasks.json`; the header has a manual refresh; click to open the linked or project document. |
 | Anniversaries / Birthdays | Read-only anniversaries and birthdays from Mankeep `siyuan-mankeep`; 30-day window. |
+| Check-ins | Reads today's check-ins from Task Manager, shows progress and target; checking in or undoing syncs back immediately; header refresh. |
+| Weather | Set a city manually to load live Open-Meteo weather: temperature, condition, high/low, feels-like, humidity and wind; 30-minute cache and a header refresh. |
 
-Choose modules in **Settings → Custom mode modules**; switch modes at the top of the page. Custom mode uses a fixed four-column bento grid: drag cards to reorder, and use the control at the top-right of each card to switch between 1×1, 1×2, 2×1 and 2×2. Order and sizes are saved. Recent notes and favorites are laid out in a single vertical column and scroll vertically; Custom mode uses a wider container to reduce side whitespace, while Minimal mode keeps its compact width.
+Choose modules in **Settings → Custom mode modules**, pick a city in **Settings → Weather city**, and switch modes at the top of the page. Custom mode uses a fixed four-column bento grid: drag cards to reorder, and use the control at the top-right of each card to switch between 1×1, 1×2, 2×1 and 2×2. Order and sizes are saved. Recent notes and favorites are laid out in a single vertical column and scroll vertically; Custom mode uses a wider container to reduce side whitespace, while Minimal mode keeps its compact width.
+
+### Weather
+
+The Weather module uses [Open-Meteo](https://open-meteo.com/): no API key and no device geolocation. You search and save the city manually; requests only send the city coordinates, results are cached for 30 minutes, and the refresh button bypasses the cache. Without a city the module shows a setup hint; network or request failures show an error.
 
 ## Works well with
 
@@ -76,6 +89,7 @@ Install **Minimal Home** from **Settings → Marketplace**, then:
 ## Tasks / anniversaries data
 
 - Tasks are read from `data/storage/petal/sy-task-manage/tasks.json` and `projects.json`; only `status = todo` items are shown. Checking a task writes back `status` / `completedAt` / `updatedAt` to `tasks.json`, and clicking opens the linked or project document. Empty if Task Manager is not installed.
+- Check-ins are read from `data/storage/petal/sy-task-manage/checkins.json`; today's progress for unarchived check-ins is shown. Checking in or undoing prefers Task Manager's in-memory store so its UI and records stay in sync, and falls back to writing `checkins.json` when it is not running.
 - Anniversaries are read from `data/storage/petal/siyuan-mankeep/anniversaries.json`; birthdays are read from Mankeep's native attribute view (`avId` and birthday fields in `settings.json`); 30-day window, read-only. Empty if Mankeep is not installed.
 - Clicking a blank calendar day creates a `YYYY-MM-DD` daily note using the most recent daily note's notebook and path pattern; an existing daily note is opened directly.
 

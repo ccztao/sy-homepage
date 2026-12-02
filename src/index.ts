@@ -1,6 +1,7 @@
 import { Dialog, Plugin, expandDocTree, openTab, platformUtils, showMessage } from "siyuan";
 import "./styles.scss";
-import { createDocument, ensureDailyNote, loadHomeData, searchDocuments, setDocumentFavorite, setTaskDone } from "./home/api";
+import { createDocument, ensureDailyNote, loadHomeData, searchDocuments, setDocumentFavorite, setTaskDone, toggleCheckin } from "./home/api";
+import { loadWeather } from "./home/weather";
 import { SYH_ICONS } from "./home/icons";
 import { createT, isChineseLocale, type T } from "./home/i18n";
 import { NewDocDialog } from "./home/newDoc";
@@ -13,7 +14,7 @@ const TAB_TYPE = "home";
 const SETTINGS_FILE = "settings.json";
 
 export default class HomepagePlugin extends Plugin {
-    readonly version = "0.2.4";
+    readonly version = "0.2.5";
     t!: T;
     settings: HomeSettings = { ...DEFAULT_SETTINGS };
 
@@ -159,6 +160,19 @@ export default class HomepagePlugin extends Plugin {
                     throw error;
                 }
             },
+            notifyTaskManager: () => notifyTaskManager(),
+            toggleCheckin: async (id, date) => {
+                const store = findTaskManagerPlugin()?.store;
+                if (store && typeof store.getCheckin === "function" && typeof store.toggleCheckin === "function") {
+                    const current = store.getCheckin(id)?.records?.[date];
+                    if (current?.success && typeof store.clearCheckin === "function") store.clearCheckin(id, date);
+                    else store.toggleCheckin(id, date);
+                    if (typeof store.flush === "function") await store.flush();
+                    return;
+                }
+                await toggleCheckin(id, date);
+            },
+            loadWeather: force => loadWeather(this.settings.weatherCity, force),
             setSearchTarget: id => this.updateSetting("searchTarget", id),
             openWebSearch: url => this.openWebSearch(url),
             openNativeSearch: query => this.openNativeSearch(query),
@@ -204,6 +218,30 @@ export default class HomepagePlugin extends Plugin {
                                 : DEFAULT_MODULE_SIZES[module.id],
                         ])
                     ),
+                    weatherCity:
+                        raw.weatherCity &&
+                        typeof raw.weatherCity === "object" &&
+                        typeof raw.weatherCity.name === "string" &&
+                        Number.isFinite(Number(raw.weatherCity.latitude)) &&
+                        Number.isFinite(Number(raw.weatherCity.longitude))
+                            ? {
+                                  name: String(raw.weatherCity.name),
+                                  latitude: Number(raw.weatherCity.latitude),
+                                  longitude: Number(raw.weatherCity.longitude),
+                                  timezone:
+                                      typeof raw.weatherCity.timezone === "string"
+                                          ? raw.weatherCity.timezone
+                                          : undefined,
+                                  admin1:
+                                      typeof raw.weatherCity.admin1 === "string"
+                                          ? raw.weatherCity.admin1
+                                          : undefined,
+                                  country:
+                                      typeof raw.weatherCity.country === "string"
+                                          ? raw.weatherCity.country
+                                          : undefined,
+                              }
+                            : null,
                 };
             }
         } catch (error) {
@@ -406,8 +444,30 @@ export default class HomepagePlugin extends Plugin {
         }
     }
 
-    private isZh(): boolean {
+    isZh(): boolean {
         const lang = (window as any).siyuan?.config?.lang || navigator.language;
         return isChineseLocale(lang);
+    }
+}
+
+function findTaskManagerPlugin(): any {
+    try {
+        const app = (window as any).siyuan?.ws?.app;
+        const plugins = app?.plugins;
+        const list: any[] = Array.isArray(plugins)
+            ? plugins
+            : Array.from(plugins?.values?.() || []);
+        return list.find((item: any) => item?.name === "sy-task-manage") || null;
+    } catch {
+        return null;
+    }
+}
+
+function notifyTaskManager(): void {
+    try {
+        const store = findTaskManagerPlugin()?.store;
+        if (store && typeof store.load === "function") void store.load();
+    } catch (error) {
+        console.warn("[sy-homepage] failed to notify task manager", error);
     }
 }
