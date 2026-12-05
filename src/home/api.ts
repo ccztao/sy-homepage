@@ -1,7 +1,7 @@
 import { fetchSyncPost } from "siyuan";
 import { Lunar, Solar } from "lunar-javascript";
 import { parentPath } from "./format";
-import type { DailyNote, HeatDay, HomeCheckin, HomeData, HomeStats, HomeTask, NotebookInfo, RecentDoc, Reminder, SearchHit, SearchResult } from "./types";
+import type { DailyNote, HeatDay, HomeCheckin, HomeData, HomeDocTask, HomeStats, HomeTask, NotebookInfo, RecentDoc, Reminder, SearchHit, SearchResult } from "./types";
 
 interface RawNotebook {
     id: string;
@@ -94,11 +94,83 @@ function parseUpdated(value: string | undefined): number {
     return Number.isNaN(date.getTime()) ? 0 : Math.floor(date.getTime() / 1000);
 }
 
-export async function loadHomeData(limit = 10, excludedNotebooks: string[] = []): Promise<HomeData> {
+export interface DocTaskOptions {
+    notebooks?: string[];
+    hideManaged?: boolean;
+    onlyTodo?: boolean;
+    limit?: number;
+}
+
+interface DocTaskRow {
+    id: string;
+    content?: string;
+    markdown?: string;
+    root_id?: string;
+    box?: string;
+    hpath?: string;
+    updated?: string;
+}
+
+async function loadDocTasks(options: DocTaskOptions = {}): Promise<HomeDocTask[]> {
+    const selected = (options.notebooks || []).filter(
+        id => typeof id === "string" && /^[\w-]+$/.test(id)
+    );
+    const boxClause = selected.length
+        ? ` AND box IN (${selected.map(sqlString).join(",")})`
+        : "";
+    const stateClause =
+        options.onlyTodo === false
+            ? " AND markdown LIKE '- [%]%'"
+            : " AND markdown LIKE '- [ ]%'";
+    const limit = Math.max(1, Math.min(200, Math.floor(Number(options.limit) || 50)));
+    const [rows, managedTasks, notebooks] = await Promise.all([
+        sql<DocTaskRow>(
+            "SELECT id, content, markdown, root_id, box, hpath, updated FROM blocks " +
+                `WHERE type = 'i' AND subtype = 't'${stateClause}${boxClause} ` +
+                `ORDER BY updated DESC LIMIT ${limit}`
+        ),
+        options.hideManaged === false
+            ? Promise.resolve<TaskRecord[]>([])
+            : readPluginJson<TaskRecord[]>("/data/storage/petal/sy-task-manage/tasks.json"),
+        fetchNotebooks(),
+    ]);
+    const managed = new Set(
+        (managedTasks || []).map(task => task.blockId).filter((id): id is string => Boolean(id))
+    );
+    const notebookNames = new Map(notebooks.map(item => [item.id, item.name]));
+    return rows
+        .filter(row => row && row.id && !managed.has(row.id))
+        .map(row => {
+            const markdown = (row.markdown || "").trim();
+            const text =
+                (row.content || "").replace(/\s+/g, " ").trim() ||
+                markdown.replace(/^- \[[ xX]\]\s*/, "").trim();
+            const path = (row.hpath || "").replace(/^\/+/, "");
+            const docTitle = path.split("/").filter(Boolean).pop() || path || row.root_id || "";
+            return {
+                id: row.id,
+                text,
+                docId: row.root_id || "",
+                docTitle,
+                notebookId: row.box || "",
+                notebookName: notebookNames.get(row.box || "") || "",
+                hpath: path,
+                updated: parseUpdated(row.updated),
+                completed: /^- \[[xX]\]/.test(markdown),
+            };
+        })
+        .filter(row => row.text && row.docId);
+}
+
+export async function loadHomeData(
+    limit = 10,
+    excludedNotebooks: string[] = [],
+    docTaskOptions: DocTaskOptions = {}
+): Promise<HomeData> {
     const excludedClause = excludedNotebooks.length
         ? ` AND box NOT IN (${excludedNotebooks.map(sqlString).join(",")})`
         : "";
-    const [notebookResult, counts, statsRows, favoriteRows, modifiedRows, heatRows, dailyRows, tasks, reminders, checkins] = await Promise.all([
+    const [notebookResult, counts, statsRows, favoriteRows, modifiedRows, heatRows, dailyRows, tasks, reminders, checkins, docTasks] = await Promise.all([
         api<{ notebooks?: RawNotebook[] }>("/api/notebook/lsNotebooks"),
         sql("SELECT box, COUNT(*) AS c FROM blocks WHERE type = 'd' GROUP BY box"),
         sql(
@@ -128,6 +200,7 @@ export async function loadHomeData(limit = 10, excludedNotebooks: string[] = [])
         loadTasks(),
         loadReminders(),
         loadCheckins(),
+        loadDocTasks(docTaskOptions),
     ]);
 
     const rawNotebooks = (notebookResult?.notebooks || []).filter(item => item && item.id && !item.closed);
@@ -221,6 +294,7 @@ export async function loadHomeData(limit = 10, excludedNotebooks: string[] = [])
         tasks,
         reminders,
         checkins,
+        docTasks,
         dailyNotes,
         updatedAt: Date.now(),
     };

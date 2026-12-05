@@ -1,4 +1,4 @@
-import { DEFAULT_MODULES, DEFAULT_MODULE_SIZES, type ModuleSize } from "./modules";
+import { DEFAULT_CUSTOM_MODULES, DEFAULT_MODULE_SIZES, type ModuleSize } from "./modules";
 export interface NotebookInfo {
     id: string;
     name: string;
@@ -93,6 +93,18 @@ export interface HomeCheckin {
     success: boolean;
 }
 
+export interface HomeDocTask {
+    id: string;
+    text: string;
+    docId: string;
+    docTitle: string;
+    notebookId: string;
+    notebookName: string;
+    hpath: string;
+    updated: number;
+    completed: boolean;
+}
+
 export interface HomeData {
     stats: HomeStats;
     recent: RecentDoc[];
@@ -101,6 +113,7 @@ export interface HomeData {
     tasks: HomeTask[];
     reminders: Reminder[];
     checkins: HomeCheckin[];
+    docTasks: HomeDocTask[];
     dailyNotes: DailyNote[];
     updatedAt: number;
 }
@@ -129,6 +142,10 @@ export interface HomeSettings {
     customModules: string[];
     customSizes: Record<string, ModuleSize>;
     weatherCity: WeatherCity | null;
+    docTaskNotebooks: string[];
+    docTaskHideManaged: boolean;
+    docTaskOnlyTodo: boolean;
+    docTaskLimit: number;
 }
 
 export const DEFAULT_SETTINGS: HomeSettings = {
@@ -138,9 +155,13 @@ export const DEFAULT_SETTINGS: HomeSettings = {
     excludedNotebooks: [],
     searchTarget: "local",
     pageMode: "classic",
-    customModules: [...DEFAULT_MODULES],
+    customModules: [...DEFAULT_CUSTOM_MODULES],
     customSizes: { ...DEFAULT_MODULE_SIZES },
     weatherCity: null,
+    docTaskNotebooks: [],
+    docTaskHideManaged: true,
+    docTaskOnlyTodo: true,
+    docTaskLimit: 50,
 };
 
 export const SEARCH_PAGE_SIZE = 8;
