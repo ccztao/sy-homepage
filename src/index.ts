@@ -6,7 +6,7 @@ import { SYH_ICONS } from "./home/icons";
 import { createT, isChineseLocale, type T } from "./home/i18n";
 import { NewDocDialog } from "./home/newDoc";
 import { SettingsDialog } from "./home/settings";
-import { DEFAULT_MODULES, DEFAULT_MODULE_SIZES, HOME_MODULES, parseModuleSize } from "./home/modules";
+import { DEFAULT_MODULES, DEFAULT_MODULE_SIZES, HOME_MODULES, parseModuleSize, DEFAULT_CUSTOM_MODULES } from "./home/modules";
 import { DEFAULT_SETTINGS, type HomePort, type HomeSettings, type PageMode } from "./home/types";
 import { HomeView } from "./home/view";
 
@@ -14,7 +14,7 @@ const TAB_TYPE = "home";
 const SETTINGS_FILE = "settings.json";
 
 export default class HomepagePlugin extends Plugin {
-    readonly version = "0.2.5";
+    readonly version = "0.2.8";
     t!: T;
     settings: HomeSettings = { ...DEFAULT_SETTINGS };
 
@@ -85,7 +85,7 @@ export default class HomepagePlugin extends Plugin {
         this.settings = { ...this.settings, [key]: value };
         for (const view of this.views) view.updateSettings(this.settings);
         if (key === "topBar") this.syncTopBar();
-        if (key === "excludedNotebooks") this.refreshViews();
+        if (key === "excludedNotebooks" || key.startsWith("docTask")) this.refreshViews();
         void this.saveData(SETTINGS_FILE, this.settings).catch(error =>
             console.warn("[sy-homepage] failed to save settings", error)
         );
@@ -117,7 +117,13 @@ export default class HomepagePlugin extends Plugin {
 
     private buildPort(): HomePort {
         return {
-            load: () => loadHomeData(10, this.settings.excludedNotebooks),
+            load: () =>
+                loadHomeData(10, this.settings.excludedNotebooks, {
+                    notebooks: this.settings.docTaskNotebooks,
+                    hideManaged: this.settings.docTaskHideManaged,
+                    onlyTodo: this.settings.docTaskOnlyTodo,
+                    limit: this.settings.docTaskLimit,
+                }),
             search: (keyword, notebooks, page) => searchDocuments(keyword, notebooks, page),
             openDoc: id => {
                 void openTab({ app: this.app, doc: { id } }).catch(error => {
@@ -209,7 +215,7 @@ export default class HomepagePlugin extends Plugin {
                     pageMode: raw.pageMode === "custom" ? "custom" : "classic",
                     customModules: Array.isArray(raw.customModules)
                         ? raw.customModules.filter((id: unknown): id is string => typeof id === "string")
-                        : [...DEFAULT_MODULES],
+                        : [...DEFAULT_CUSTOM_MODULES],
                     customSizes: Object.fromEntries(
                         HOME_MODULES.map(module => [
                             module.id,
@@ -218,6 +224,20 @@ export default class HomepagePlugin extends Plugin {
                                 : DEFAULT_MODULE_SIZES[module.id],
                         ])
                     ),
+                    docTaskNotebooks: Array.isArray(raw.docTaskNotebooks)
+                        ? raw.docTaskNotebooks.filter((id: unknown): id is string => typeof id === "string")
+                        : [],
+                    docTaskHideManaged:
+                        typeof raw.docTaskHideManaged === "boolean"
+                            ? raw.docTaskHideManaged
+                            : DEFAULT_SETTINGS.docTaskHideManaged,
+                    docTaskOnlyTodo:
+                        typeof raw.docTaskOnlyTodo === "boolean"
+                            ? raw.docTaskOnlyTodo
+                            : DEFAULT_SETTINGS.docTaskOnlyTodo,
+                    docTaskLimit: Number.isFinite(Number(raw.docTaskLimit))
+                        ? Math.max(1, Math.min(200, Math.floor(Number(raw.docTaskLimit))))
+                        : DEFAULT_SETTINGS.docTaskLimit,
                     weatherCity:
                         raw.weatherCity &&
                         typeof raw.weatherCity === "object" &&

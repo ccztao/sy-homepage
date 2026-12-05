@@ -29,6 +29,7 @@ import {
     type HomePort,
     type HomeSettings,
     type HomeCheckin,
+    type HomeDocTask,
     type HomeTask,
     type NotebookInfo,
     type PageMode,
@@ -623,6 +624,17 @@ export class HomeView {
             void this.load(false);
             return;
         }
+        if (target.closest('[data-act="doctask-refresh"]')) {
+            void this.load(false);
+            return;
+        }
+        const docTask = target.closest<HTMLElement>("[data-doctask]");
+        if (docTask?.dataset.doctask) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.port.openDoc(docTask.dataset.doctask);
+            return;
+        }
         const checkin = target.closest<HTMLElement>("[data-checkin]");
         if (checkin?.dataset.checkin) {
             event.preventDefault();
@@ -894,6 +906,19 @@ export class HomeView {
                         this.moduleCard("almanac", this.t(module.labelKey), "", this.almanacBody())
                     );
                     break;
+                case "doctask": {
+                    const refresh = `<button type="button" class="syh-card__action" data-act="doctask-refresh" title="${escapeHtml(this.t("docTaskRefresh"))}" aria-label="${escapeHtml(this.t("docTaskRefresh"))}">${iconSvg("iconSyhRefresh")}</button>`;
+                    cards.push(
+                        this.moduleCard(
+                            "doctask",
+                            this.t(module.labelKey),
+                            formatNumber(data.docTasks.length),
+                            this.docTaskBody(data.docTasks),
+                            refresh
+                        )
+                    );
+                    break;
+                }
                 case "checkin": {
                     const refresh = `<button type="button" class="syh-card__action" data-act="checkin-refresh" title="${escapeHtml(this.t("checkinRefresh"))}" aria-label="${escapeHtml(this.t("checkinRefresh"))}">${iconSvg("iconSyhRefresh")}</button>`;
                     cards.push(
@@ -1112,6 +1137,28 @@ export class HomeView {
             this.weatherLoading = false;
             if (!this.destroyed) this.renderCustom();
         }
+    }
+
+    private docTaskBody(tasks: HomeDocTask[]): string {
+        if (!tasks.length) {
+            return `<div class="syh-empty syh-doctask-empty">
+  <div class="syh-empty__title">${escapeHtml(this.t("docTasksEmpty"))}</div>
+  <div class="syh-empty__hint">${escapeHtml(this.t("docTasksEmptyHint"))}</div>
+</div>`;
+        }
+        return `<div class="syh-doctask">${tasks
+            .map(
+                task => `<button type="button" class="syh-doctask__row" data-doctask="${escapeHtml(
+                    task.docId
+                )}" title="${escapeHtml(this.t("docTaskOpen"))}">
+  <span class="syh-doctask__box${task.completed ? " is-done" : ""}"></span>
+  <span class="syh-doctask__text">${escapeHtml(task.text)}</span>
+  <span class="syh-doctask__meta">${escapeHtml(
+                    [task.notebookName, task.docTitle].filter(Boolean).join(" · ")
+                )}</span>
+</button>`
+            )
+            .join("")}</div>`;
     }
 
     private checkinBody(checkins: HomeCheckin[]): string {

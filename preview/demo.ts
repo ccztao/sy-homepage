@@ -149,6 +149,11 @@ const data: HomeData = {
         { id: "t2", title: "准备周会", status: "todo", date: "2026-11-27", projectName: "工作" },
         { id: "t3", title: "阅读清单", status: "todo", projectName: "阅读" },
     ],
+    docTasks: [
+        { id: "dt1", text: "整理项目资料", docId: "d1", docTitle: "项目计划", notebookId: "1", notebookName: "工作", hpath: "工作/项目计划", updated: Date.now(), completed: false },
+        { id: "dt2", text: "确认设计规范", docId: "d2", docTitle: "设计规范笔记", notebookId: "1", notebookName: "工作", hpath: "工作/设计规范", updated: Date.now(), completed: false },
+        { id: "dt3", text: "读完《设计中的设计》第三章", docId: "d3", docTitle: "阅读笔记", notebookId: "2", notebookName: "阅读", hpath: "阅读/阅读笔记", updated: Date.now(), completed: true },
+    ],
     checkins: [
         { id: "c1", title: "读书", color: "#7c5cf3", target: 3, unit: "次", count: 2, success: false },
         { id: "c2", title: "跑步", color: "#20b084", target: 1, unit: "次", count: 1, success: true },
@@ -273,6 +278,7 @@ const view = new HomeView(
             "almanac",
             "tasks",
             "reminders",
+            "doctask",
         ],
         weatherCity: demoWeather.city,
         customSizes: {
@@ -286,6 +292,7 @@ const view = new HomeView(
             reminders: "2x1",
             weather: "2x1",
             checkin: "2x2",
+            doctask: "2x1",
         },
     },
     t,

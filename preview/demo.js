@@ -11797,9 +11797,12 @@
     { id: "almanac", labelKey: "moduleAlmanac" },
     { id: "tasks", labelKey: "moduleTasks" },
     { id: "reminders", labelKey: "moduleReminders" },
-    { id: "weather", labelKey: "moduleWeather" }
+    { id: "weather", labelKey: "moduleWeather" },
+    { id: "checkin", labelKey: "moduleCheckin" },
+    { id: "doctask", labelKey: "moduleDocTasks" }
   ];
   var DEFAULT_MODULES = HOME_MODULES.map((module) => module.id);
+  var DEFAULT_CUSTOM_MODULES = DEFAULT_MODULES.filter((id) => id !== "doctask");
   var MODULE_SIZES = ["1x1", "1x2", "2x1", "2x2"];
   var DEFAULT_MODULE_SIZES = {
     recent: "2x2",
@@ -11810,7 +11813,9 @@
     almanac: "1x1",
     tasks: "2x2",
     reminders: "2x1",
-    weather: "2x1"
+    weather: "2x1",
+    checkin: "2x2",
+    doctask: "2x1"
   };
   function parseModuleSize(value) {
     return MODULE_SIZES.includes(value) ? value : "1x1";
@@ -12024,9 +12029,13 @@
     excludedNotebooks: [],
     searchTarget: "local",
     pageMode: "classic",
-    customModules: [...DEFAULT_MODULES],
+    customModules: [...DEFAULT_CUSTOM_MODULES],
     customSizes: { ...DEFAULT_MODULE_SIZES },
-    weatherCity: null
+    weatherCity: null,
+    docTaskNotebooks: [],
+    docTaskHideManaged: true,
+    docTaskOnlyTodo: true,
+    docTaskLimit: 50
   };
   var SEARCH_PAGE_SIZE = 8;
 
@@ -12084,6 +12093,7 @@
       this.weather = null;
       this.weatherLoading = false;
       this.weatherError = false;
+      this.checkinPending = /* @__PURE__ */ new Set();
       this.activeIndex = -1;
       this.panelOpen = false;
       this.readyAnimated = false;
@@ -12129,6 +12139,28 @@
         }
         if (target.closest('[data-act="weather-refresh"]')) {
           void this.loadWeather(true);
+          return;
+        }
+        if (target.closest('[data-act="checkin-refresh"]')) {
+          void this.load(false);
+          return;
+        }
+        if (target.closest('[data-act="doctask-refresh"]')) {
+          void this.load(false);
+          return;
+        }
+        const docTask = target.closest("[data-doctask]");
+        if (docTask?.dataset.doctask) {
+          event.preventDefault();
+          event.stopPropagation();
+          this.port.openDoc(docTask.dataset.doctask);
+          return;
+        }
+        const checkin = target.closest("[data-checkin]");
+        if (checkin?.dataset.checkin) {
+          event.preventDefault();
+          event.stopPropagation();
+          void this.toggleCheckin(checkin.dataset.checkin);
           return;
         }
         const taskCheck = target.closest("[data-task]");
@@ -12773,6 +12805,32 @@
               this.moduleCard("almanac", this.t(module.labelKey), "", this.almanacBody())
             );
             break;
+          case "doctask": {
+            const refresh = `<button type="button" class="syh-card__action" data-act="doctask-refresh" title="${escapeHtml(this.t("docTaskRefresh"))}" aria-label="${escapeHtml(this.t("docTaskRefresh"))}">${iconSvg("iconSyhRefresh")}</button>`;
+            cards.push(
+              this.moduleCard(
+                "doctask",
+                this.t(module.labelKey),
+                formatNumber(data2.docTasks.length),
+                this.docTaskBody(data2.docTasks),
+                refresh
+              )
+            );
+            break;
+          }
+          case "checkin": {
+            const refresh = `<button type="button" class="syh-card__action" data-act="checkin-refresh" title="${escapeHtml(this.t("checkinRefresh"))}" aria-label="${escapeHtml(this.t("checkinRefresh"))}">${iconSvg("iconSyhRefresh")}</button>`;
+            cards.push(
+              this.moduleCard(
+                "checkin",
+                this.t(module.labelKey),
+                formatNumber(data2.checkins.length),
+                this.checkinBody(data2.checkins),
+                refresh
+              )
+            );
+            break;
+          }
           case "weather": {
             const refresh = `<button type="button" class="syh-card__action syh-weather-refresh" data-act="weather-refresh" title="${escapeHtml(this.t("weatherRefresh"))}" aria-label="${escapeHtml(this.t("weatherRefresh"))}">${iconSvg("iconSyhRefresh")}</button>`;
             cards.push(
@@ -12954,6 +13012,64 @@
       } finally {
         this.weatherLoading = false;
         if (!this.destroyed) this.renderCustom();
+      }
+    }
+    docTaskBody(tasks) {
+      if (!tasks.length) {
+        return `<div class="syh-empty syh-doctask-empty">
+  <div class="syh-empty__title">${escapeHtml(this.t("docTasksEmpty"))}</div>
+  <div class="syh-empty__hint">${escapeHtml(this.t("docTasksEmptyHint"))}</div>
+</div>`;
+      }
+      return `<div class="syh-doctask">${tasks.map(
+        (task) => `<button type="button" class="syh-doctask__row" data-doctask="${escapeHtml(
+          task.docId
+        )}" title="${escapeHtml(this.t("docTaskOpen"))}">
+  <span class="syh-doctask__box${task.completed ? " is-done" : ""}"></span>
+  <span class="syh-doctask__text">${escapeHtml(task.text)}</span>
+  <span class="syh-doctask__meta">${escapeHtml(
+          [task.notebookName, task.docTitle].filter(Boolean).join(" \xB7 ")
+        )}</span>
+</button>`
+      ).join("")}</div>`;
+    }
+    checkinBody(checkins) {
+      if (!checkins.length) {
+        return `<div class="syh-empty syh-checkin-empty">
+  <div class="syh-empty__title">${escapeHtml(this.t("checkinEmpty"))}</div>
+  <div class="syh-empty__hint">${escapeHtml(this.t("checkinEmptyHint"))}</div>
+</div>`;
+      }
+      return `<div class="syh-checkin">${checkins.map((item) => {
+        const partial = item.count > 0 && !item.success;
+        return `<div class="syh-checkin__row">
+  <button type="button" class="syh-checkin__check${item.success ? " is-on" : ""}${partial ? " is-partial" : ""}" data-checkin="${escapeHtml(item.id)}" style="--checkin-color:${escapeHtml(
+          item.color
+        )}" aria-pressed="${item.success}" title="${escapeHtml(
+          this.t(item.success ? "checkinUndo" : "checkinToggle")
+        )}"></button>
+  <span class="syh-checkin__title">${escapeHtml(item.title)}</span>
+  <span class="syh-checkin__count">${formatNumber(item.count)}/${formatNumber(item.target)}${escapeHtml(
+          item.unit
+        )}</span>
+</div>`;
+      }).join("")}</div>`;
+    }
+    async toggleCheckin(id) {
+      if (this.checkinPending.has(id)) return;
+      this.checkinPending.add(id);
+      try {
+        const now2 = /* @__PURE__ */ new Date();
+        const date = `${now2.getFullYear()}-${String(now2.getMonth() + 1).padStart(2, "0")}-${String(
+          now2.getDate()
+        ).padStart(2, "0")}`;
+        await this.port.toggleCheckin(id, date);
+        this.port.notifyTaskManager?.();
+        await this.load(false);
+      } catch (error) {
+        console.warn("[sy-homepage] failed to toggle check-in", error);
+      } finally {
+        this.checkinPending.delete(id);
       }
     }
     weatherBody() {
@@ -13604,7 +13720,27 @@
     weatherSearch: "\u641C\u7D22",
     weatherNoResults: "\u6CA1\u6709\u627E\u5230\u57CE\u5E02",
     weatherSearchFailed: "\u57CE\u5E02\u641C\u7D22\u5931\u8D25",
-    weatherClearCity: "\u6E05\u9664"
+    weatherClearCity: "\u6E05\u9664",
+    moduleCheckin: "\u4ECA\u65E5\u6253\u5361",
+    checkinEmpty: "\u4ECA\u5929\u8FD8\u6CA1\u6709\u6253\u5361",
+    checkinEmptyHint: "\u5728\u4E8B\u9879\u7BA1\u7406\u4E2D\u521B\u5EFA\u6253\u5361\u9879\u540E\uFF0C\u8FD9\u91CC\u4F1A\u663E\u793A\u3002",
+    checkinToggle: "\u6253\u5361",
+    checkinUndo: "\u64A4\u9500\u4ECA\u65E5\u6253\u5361",
+    checkinRefresh: "\u5237\u65B0\u6253\u5361",
+    moduleDocTasks: "\u6587\u6863\u4EFB\u52A1",
+    docTasksEmpty: "\u6CA1\u6709\u672A\u5B8C\u6210\u7684\u6587\u6863\u4EFB\u52A1",
+    docTasksEmptyHint: "\u5728\u8BBE\u7F6E \u2192 \u6587\u6863\u4EFB\u52A1\u91CC\u9009\u62E9\u8BFB\u53D6\u8303\u56F4\uFF0C\u6216\u5728\u6587\u6863\u4E2D\u521B\u5EFA\u4EFB\u52A1\u5217\u8868\u5757\u3002",
+    docTaskOpen: "\u6253\u5F00\u6587\u6863",
+    docTaskRefresh: "\u5237\u65B0\u6587\u6863\u4EFB\u52A1",
+    settingDocTasks: "\u6587\u6863\u4EFB\u52A1",
+    settingDocTasksDesc: "\u53EA\u8BFB\u5C55\u793A\u6587\u6863\u4E2D\u7684\u4EFB\u52A1\u5217\u8868\u5757\uFF1B\u4E0D\u4F9D\u8D56\u4E8B\u9879\u7BA1\u7406\u3002\u9ED8\u8BA4\u5173\u95ED\uFF0C\u52FE\u9009\u4E0A\u65B9\u300C\u6587\u6863\u4EFB\u52A1\u300D\u6A21\u5757\u540E\u663E\u793A\u3002",
+    settingDocTaskHideManaged: "\u9690\u85CF\u4E8B\u9879\u7BA1\u7406\u5DF2\u6709\u7684\u4EFB\u52A1",
+    settingDocTaskHideManagedDesc: "\u6309 blockId \u53BB\u91CD\uFF1B\u672A\u5B89\u88C5\u4E8B\u9879\u7BA1\u7406\u65F6\u81EA\u52A8\u5FFD\u7565\u3002",
+    settingDocTaskOnlyTodo: "\u53EA\u663E\u793A\u672A\u5B8C\u6210",
+    settingDocTaskOnlyTodoDesc: "\u5173\u95ED\u540E\u4E5F\u4F1A\u663E\u793A\u5DF2\u52FE\u9009\u7684\u4EFB\u52A1\u3002",
+    settingDocTaskScope: "\u8BFB\u53D6\u8303\u56F4",
+    settingDocTaskScopeAll: "\u5168\u90E8\u6587\u6863",
+    settingDocTaskScopeSelected: "\u6307\u5B9A\u7B14\u8BB0\u672C"
   };
 
   // preview/demo.ts
@@ -13751,6 +13887,16 @@
       { id: "t2", title: "\u51C6\u5907\u5468\u4F1A", status: "todo", date: "2026-11-27", projectName: "\u5DE5\u4F5C" },
       { id: "t3", title: "\u9605\u8BFB\u6E05\u5355", status: "todo", projectName: "\u9605\u8BFB" }
     ],
+    docTasks: [
+      { id: "dt1", text: "\u6574\u7406\u9879\u76EE\u8D44\u6599", docId: "d1", docTitle: "\u9879\u76EE\u8BA1\u5212", notebookId: "1", notebookName: "\u5DE5\u4F5C", hpath: "\u5DE5\u4F5C/\u9879\u76EE\u8BA1\u5212", updated: Date.now(), completed: false },
+      { id: "dt2", text: "\u786E\u8BA4\u8BBE\u8BA1\u89C4\u8303", docId: "d2", docTitle: "\u8BBE\u8BA1\u89C4\u8303\u7B14\u8BB0", notebookId: "1", notebookName: "\u5DE5\u4F5C", hpath: "\u5DE5\u4F5C/\u8BBE\u8BA1\u89C4\u8303", updated: Date.now(), completed: false },
+      { id: "dt3", text: "\u8BFB\u5B8C\u300A\u8BBE\u8BA1\u4E2D\u7684\u8BBE\u8BA1\u300B\u7B2C\u4E09\u7AE0", docId: "d3", docTitle: "\u9605\u8BFB\u7B14\u8BB0", notebookId: "2", notebookName: "\u9605\u8BFB", hpath: "\u9605\u8BFB/\u9605\u8BFB\u7B14\u8BB0", updated: Date.now(), completed: true }
+    ],
+    checkins: [
+      { id: "c1", title: "\u8BFB\u4E66", color: "#7c5cf3", target: 3, unit: "\u6B21", count: 2, success: false },
+      { id: "c2", title: "\u8DD1\u6B65", color: "#20b084", target: 1, unit: "\u6B21", count: 1, success: true },
+      { id: "c3", title: "\u51A5\u60F3", color: "#e08a45", target: 1, unit: "\u6B21", count: 0, success: false }
+    ],
     reminders: [
       {
         id: "r1",
@@ -13832,6 +13978,7 @@
       return "d1";
     },
     setTaskDone: async (id, done) => console.log("task done", id, done),
+    toggleCheckin: async (id, date) => console.log("check-in", id, date),
     loadWeather: async () => demoWeather,
     newDoc: () => console.log("new doc"),
     openSettings: () => console.log("settings")
@@ -13857,12 +14004,14 @@
         "recent",
         "favorites",
         "weather",
+        "checkin",
         "notebooks",
         "heatmap",
         "calendar",
         "almanac",
         "tasks",
-        "reminders"
+        "reminders",
+        "doctask"
       ],
       weatherCity: demoWeather.city,
       customSizes: {
@@ -13874,7 +14023,9 @@
         almanac: "1x1",
         tasks: "2x2",
         reminders: "2x1",
-        weather: "2x1"
+        weather: "2x1",
+        checkin: "2x2",
+        doctask: "2x1"
       }
     },
     t,
