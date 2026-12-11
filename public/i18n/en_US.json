@@ -178,5 +178,7 @@
   "moduleRemindersSource": "Mankeep Contacts",
   "moduleCheckinSource": "Task Manager",
   "moduleDocTasksSource": "Document task blocks",
-  "moduleWeatherSource": "Open-Meteo"
+  "moduleWeatherSource": "Open-Meteo",
+  "settingWash": "Show soft background",
+  "settingWashDesc": "Show a faint theme-color wash at the top of the page. Turn off for a plain background."
 }

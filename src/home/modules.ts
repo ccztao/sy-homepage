@@ -36,9 +36,9 @@ export const DEFAULT_MODULES: ModuleId[] = HOME_MODULES.map(module => module.id)
 /** Document tasks are opt-in, so they are not part of the default custom dashboard. */
 export const DEFAULT_CUSTOM_MODULES: ModuleId[] = DEFAULT_MODULES.filter(id => id !== "doctask");
 
-export type ModuleSize = "1x1" | "1x2" | "2x1" | "2x2";
+export type ModuleSize = "1x1" | "1x2" | "2x1" | "2x2" | "1x3" | "3x1" | "2x3" | "3x2";
 
-export const MODULE_SIZES: ModuleSize[] = ["1x1", "1x2", "2x1", "2x2"];
+export const MODULE_SIZES: ModuleSize[] = ["1x1", "1x2", "1x3", "2x1", "2x2", "2x3", "3x1", "3x2"];
 
 export const DEFAULT_MODULE_SIZES: Record<ModuleId, ModuleSize> = {
     recent: "2x2",

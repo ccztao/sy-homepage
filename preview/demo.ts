@@ -280,6 +280,7 @@ const view = new HomeView(
             "reminders",
             "doctask",
         ],
+        showWash: true,
         weatherCity: demoWeather.city,
         customSizes: {
             recent: "2x2",
