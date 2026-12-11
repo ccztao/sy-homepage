@@ -4,8 +4,10 @@ A quiet, restrained home page for SiYuan with two modes: **Minimal** and **Custo
 
 ![Minimal mode](preview.png)
 
-## What's new (0.2.8)
+## What's new (0.2.9)
 
+- **More sizes** — custom modules now support 1×3, 3×1, 2×3 and 3×2 in addition to the existing sizes.
+- **Soft background** — a new Show soft background setting lets you hide the faint theme-color wash at the top of the page.
 - **Settings polish** — the Document tasks section now uses a card with nested rows, and all settings titles share the same 13px size.
 - **Document tasks** — a new opt-in read-only module reads task list blocks from documents; choose all or selected notebooks and hide tasks already in Task Manager. Independent of Task Manager.
 - **Check-ins** — the new Today's Check-ins module reads Task Manager check-ins, shows today's progress and target, and syncs check-in/undo back immediately.
@@ -36,7 +38,7 @@ A quiet, restrained home page for SiYuan with two modes: **Minimal** and **Custo
 | Document tasks | Opt-in, read-only task list blocks from documents; scope to all or selected notebooks, show only open tasks, and hide Task Manager duplicates by blockId; click to open the document. Independent of Task Manager. |
 | Weather | Set a city manually to load live Open-Meteo weather: temperature, condition, high/low, feels-like, humidity and wind; 30-minute cache and a header refresh. |
 
-Choose modules in **Settings → Custom mode modules**, pick a city in **Settings → Weather city**, and switch modes at the top of the page. Custom mode uses a fixed four-column bento grid: drag cards to reorder, and use the control at the top-right of each card to switch between 1×1, 1×2, 2×1 and 2×2. Order and sizes are saved. Recent notes and favorites are laid out in a single vertical column and scroll vertically; Custom mode uses a wider container to reduce side whitespace, while Minimal mode keeps its compact width.
+Choose modules in **Settings → Custom mode modules**, pick a city in **Settings → Weather city**, and switch modes at the top of the page. Custom mode uses a fixed four-column bento grid: drag cards to reorder, and use the control at the top-right of each card to switch between 1×1, 1×2, 1×3, 2×1, 2×2, 2×3, 3×1 and 3×2. Order and sizes are saved. Recent notes and favorites are laid out in a single vertical column and scroll vertically; Custom mode uses a wider container to reduce side whitespace, while Minimal mode keeps its compact width.
 
 ### Weather
 

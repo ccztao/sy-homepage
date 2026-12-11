@@ -178,5 +178,7 @@
   "moduleRemindersSource": "读取 Mankeep 人脉",
   "moduleCheckinSource": "读取事项管理",
   "moduleDocTasksSource": "读取文档任务列表",
-  "moduleWeatherSource": "Open-Meteo"
+  "moduleWeatherSource": "Open-Meteo",
+  "settingWash": "显示淡色背景",
+  "settingWashDesc": "在页面顶部显示淡淡的主题色渐变背景。关闭后使用纯色背景。"
 }

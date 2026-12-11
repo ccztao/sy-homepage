@@ -200,7 +200,11 @@ export class HomeView {
             JSON.stringify(settings.customSizes || {}) !== JSON.stringify(this.settings.customSizes || {});
         const weatherChanged =
             JSON.stringify(settings.weatherCity || null) !== JSON.stringify(this.settings.weatherCity || null);
+        const washChanged = settings.showWash !== this.settings.showWash;
         this.settings = settings;
+        if (washChanged) {
+            this.root.querySelector(".syh-page")?.classList.toggle("syh-page--plain", !settings.showWash);
+        }
         this.renderClock();
         const target = searchTargetById(settings.searchTarget);
         if (target.id !== this.target.id) this.applyTarget(target, false);
@@ -224,7 +228,7 @@ export class HomeView {
 
     private shell(): string {
         const t = this.t;
-        return `<div class="syh-page">
+        return `<div class="syh-page${this.settings.showWash ? "" : " syh-page--plain"}">
   <div class="syh-wash" aria-hidden="true"></div>
   <div class="syh-shell">
     <header class="syh-hero">

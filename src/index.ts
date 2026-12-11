@@ -14,7 +14,7 @@ const TAB_TYPE = "home";
 const SETTINGS_FILE = "settings.json";
 
 export default class HomepagePlugin extends Plugin {
-    readonly version = "0.2.8";
+    readonly version = "0.2.9";
     t!: T;
     settings: HomeSettings = { ...DEFAULT_SETTINGS };
 
@@ -238,6 +238,8 @@ export default class HomepagePlugin extends Plugin {
                     docTaskLimit: Number.isFinite(Number(raw.docTaskLimit))
                         ? Math.max(1, Math.min(200, Math.floor(Number(raw.docTaskLimit))))
                         : DEFAULT_SETTINGS.docTaskLimit,
+                    showWash:
+                        typeof raw.showWash === "boolean" ? raw.showWash : DEFAULT_SETTINGS.showWash,
                     weatherCity:
                         raw.weatherCity &&
                         typeof raw.weatherCity === "object" &&

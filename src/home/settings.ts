@@ -88,6 +88,7 @@ export class SettingsDialog {
   ${row("autoOpen", t("settingAutoOpen"), t("settingAutoOpenDesc"), settings.autoOpen)}
   ${row("topBar", t("settingTopBar"), t("settingTopBarDesc"), settings.topBar)}
   ${row("lunar", t("settingLunar"), t("settingLunarDesc"), settings.lunar)}
+  ${row("showWash", t("settingWash"), t("settingWashDesc"), settings.showWash)}
   ${cityBlock}
   <div class="syh-setting-block">
     <div class="syh-setting__title">${escapeHtml(t("settingExcludeNotebooks"))}</div>

@@ -146,6 +146,7 @@ export interface HomeSettings {
     docTaskHideManaged: boolean;
     docTaskOnlyTodo: boolean;
     docTaskLimit: number;
+    showWash: boolean;
 }
 
 export const DEFAULT_SETTINGS: HomeSettings = {
@@ -162,6 +163,7 @@ export const DEFAULT_SETTINGS: HomeSettings = {
     docTaskHideManaged: true,
     docTaskOnlyTodo: true,
     docTaskLimit: 50,
+    showWash: true,
 };
 
 export const SEARCH_PAGE_SIZE = 8;
