@@ -4,8 +4,11 @@ A quiet, restrained home page for SiYuan with two modes: **Minimal** and **Custo
 
 ![Minimal mode](preview.png)
 
-## What's new (0.2.9)
+## What's new (0.2.10)
 
+- **Fixes** — check-in completion now compares count with target; task completion goes through Task Manager's store to avoid overwriting unsaved changes.
+- **Performance** — module data loads lazily; Document tasks no longer scans documents when disabled.
+- **Other** — empty document tasks are filtered; the preview build is fixed; Open-Meteo attribution is shown.
 - **More sizes** — custom modules now support 1×3, 3×1, 2×3 and 3×2 in addition to the existing sizes.
 - **Soft background** — a new Show soft background setting lets you hide the faint theme-color wash at the top of the page.
 - **Settings polish** — the Document tasks section now uses a card with nested rows, and all settings titles share the same 13px size.
@@ -42,7 +45,7 @@ Choose modules in **Settings → Custom mode modules**, pick a city in **Setting
 
 ### Weather
 
-The Weather module uses [Open-Meteo](https://open-meteo.com/): no API key and no device geolocation. You search and save the city manually; requests only send the city coordinates, results are cached for 30 minutes, and the refresh button bypasses the cache. Without a city the module shows a setup hint; network or request failures show an error.
+The Weather module uses [Open-Meteo](https://open-meteo.com/): no API key and no device geolocation. You search and save the city manually; requests only send the city coordinates, results are cached for 30 minutes, and the refresh button bypasses the cache. Without a city the module shows a setup hint; network or request failures show an error. Weather data by Open-Meteo.com (CC BY 4.0).
 
 ## Works well with
 

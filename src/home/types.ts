@@ -180,7 +180,6 @@ export interface HomePort {
     ensureDailyNote(date: string): Promise<string>;
     setTaskDone(id: string, done: boolean): Promise<void>;
     toggleCheckin(id: string, date: string): Promise<void>;
-    notifyTaskManager?: () => void;
     loadWeather(force?: boolean): Promise<WeatherInfo | null>;
     setSearchTarget(id: string): void;
     openWebSearch(url: string): void;

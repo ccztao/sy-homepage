@@ -84,6 +84,9 @@ export class SettingsDialog {
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
+.syh-doctask-settings .syh-notebook-picks {
+    margin-top: 4px;
+}
 </style>
   ${row("autoOpen", t("settingAutoOpen"), t("settingAutoOpenDesc"), settings.autoOpen)}
   ${row("topBar", t("settingTopBar"), t("settingTopBarDesc"), settings.topBar)}

@@ -14,7 +14,7 @@ const TAB_TYPE = "home";
 const SETTINGS_FILE = "settings.json";
 
 export default class HomepagePlugin extends Plugin {
-    readonly version = "0.2.9";
+    readonly version = "0.2.10";
     t!: T;
     settings: HomeSettings = { ...DEFAULT_SETTINGS };
 
@@ -120,9 +120,12 @@ export default class HomepagePlugin extends Plugin {
             load: () =>
                 loadHomeData(10, this.settings.excludedNotebooks, {
                     notebooks: this.settings.docTaskNotebooks,
-                    hideManaged: this.settings.docTaskHideManaged,
+                    hideManaged: this.settings.docTaskHideManaged && Boolean(findTaskManagerPlugin()),
                     onlyTodo: this.settings.docTaskOnlyTodo,
                     limit: this.settings.docTaskLimit,
+                }, {
+                    modules: this.settings.customModules,
+                    pageMode: this.settings.pageMode,
                 }),
             search: (keyword, notebooks, page) => searchDocuments(keyword, notebooks, page),
             openDoc: id => {
@@ -159,6 +162,20 @@ export default class HomepagePlugin extends Plugin {
             },
             setTaskDone: async (id, done) => {
                 try {
+                    const store = findTaskManagerPlugin()?.store;
+                    const task =
+                        store &&
+                        (typeof store.getTask === "function"
+                            ? store.getTask(id)
+                            : store.tasks?.find((item: any) => item?.id === id));
+                    if (store && task && typeof store.updateTask === "function") {
+                        store.updateTask(id, {
+                            status: done ? "done" : "todo",
+                            completedAt: done ? Date.now() : null,
+                        });
+                        if (typeof store.flush === "function") await store.flush();
+                        return;
+                    }
                     await setTaskDone(id, done);
                 } catch (error) {
                     console.warn("[sy-homepage] failed to update task", error);
@@ -166,12 +183,14 @@ export default class HomepagePlugin extends Plugin {
                     throw error;
                 }
             },
-            notifyTaskManager: () => notifyTaskManager(),
             toggleCheckin: async (id, date) => {
                 const store = findTaskManagerPlugin()?.store;
                 if (store && typeof store.getCheckin === "function" && typeof store.toggleCheckin === "function") {
-                    const current = store.getCheckin(id)?.records?.[date];
-                    if (current?.success && typeof store.clearCheckin === "function") store.clearCheckin(id, date);
+                    const checkin = store.getCheckin(id);
+                    const current = checkin?.records?.[date];
+                    const target = Math.max(1, Number(current?.target) || Number(checkin?.target) || 1);
+                    const done = Boolean(current) && (Number(current?.count) || 0) >= target;
+                    if (done && typeof store.clearCheckin === "function") store.clearCheckin(id, date);
                     else store.toggleCheckin(id, date);
                     if (typeof store.flush === "function") await store.flush();
                     return;
@@ -482,14 +501,5 @@ function findTaskManagerPlugin(): any {
         return list.find((item: any) => item?.name === "sy-task-manage") || null;
     } catch {
         return null;
-    }
-}
-
-function notifyTaskManager(): void {
-    try {
-        const store = findTaskManagerPlugin()?.store;
-        if (store && typeof store.load === "function") void store.load();
-    } catch (error) {
-        console.warn("[sy-homepage] failed to notify task manager", error);
     }
 }

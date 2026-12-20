@@ -11795,15 +11795,15 @@
     { id: "heatmap", labelKey: "moduleHeatmap" },
     { id: "calendar", labelKey: "moduleCalendar" },
     { id: "almanac", labelKey: "moduleAlmanac" },
-    { id: "tasks", labelKey: "moduleTasks" },
-    { id: "reminders", labelKey: "moduleReminders" },
-    { id: "weather", labelKey: "moduleWeather" },
-    { id: "checkin", labelKey: "moduleCheckin" },
-    { id: "doctask", labelKey: "moduleDocTasks" }
+    { id: "tasks", labelKey: "moduleTasks", sourceKey: "moduleTasksSource" },
+    { id: "reminders", labelKey: "moduleReminders", sourceKey: "moduleRemindersSource" },
+    { id: "weather", labelKey: "moduleWeather", sourceKey: "moduleWeatherSource" },
+    { id: "checkin", labelKey: "moduleCheckin", sourceKey: "moduleCheckinSource" },
+    { id: "doctask", labelKey: "moduleDocTasks", sourceKey: "moduleDocTasksSource" }
   ];
   var DEFAULT_MODULES = HOME_MODULES.map((module) => module.id);
   var DEFAULT_CUSTOM_MODULES = DEFAULT_MODULES.filter((id) => id !== "doctask");
-  var MODULE_SIZES = ["1x1", "1x2", "2x1", "2x2"];
+  var MODULE_SIZES = ["1x1", "1x2", "1x3", "2x1", "2x2", "2x3", "3x1", "3x2"];
   var DEFAULT_MODULE_SIZES = {
     recent: "2x2",
     favorites: "1x1",
@@ -12035,7 +12035,8 @@
     docTaskNotebooks: [],
     docTaskHideManaged: true,
     docTaskOnlyTodo: true,
-    docTaskLimit: 50
+    docTaskLimit: 50,
+    showWash: true
   };
   var SEARCH_PAGE_SIZE = 8;
 
@@ -12324,7 +12325,11 @@
       const modulesChanged = (settings.customModules || []).join("|") !== (this.settings.customModules || []).join("|");
       const sizesChanged = JSON.stringify(settings.customSizes || {}) !== JSON.stringify(this.settings.customSizes || {});
       const weatherChanged = JSON.stringify(settings.weatherCity || null) !== JSON.stringify(this.settings.weatherCity || null);
+      const washChanged = settings.showWash !== this.settings.showWash;
       this.settings = settings;
+      if (washChanged) {
+        this.root.querySelector(".syh-page")?.classList.toggle("syh-page--plain", !settings.showWash);
+      }
       this.renderClock();
       const target = searchTargetById(settings.searchTarget);
       if (target.id !== this.target.id) this.applyTarget(target, false);
@@ -12344,7 +12349,7 @@
     }
     shell() {
       const t2 = this.t;
-      return `<div class="syh-page">
+      return `<div class="syh-page${this.settings.showWash ? "" : " syh-page--plain"}">
   <div class="syh-wash" aria-hidden="true"></div>
   <div class="syh-shell">
     <header class="syh-hero">
@@ -12976,7 +12981,6 @@
         await this.port.setTaskDone(id, true);
         if (this.data) this.data.tasks = this.data.tasks.filter((task) => task.id !== id);
         this.renderCustom();
-        this.port.notifyTaskManager?.();
         void this.load(false);
       } catch (error) {
         console.warn("[sy-homepage] failed to complete task", error);
@@ -12985,7 +12989,6 @@
       }
     }
     async refreshTasks() {
-      this.port.notifyTaskManager?.();
       await this.load(false);
     }
     async loadWeather(force = false) {
@@ -13064,7 +13067,6 @@
           now2.getDate()
         ).padStart(2, "0")}`;
         await this.port.toggleCheckin(id, date);
-        this.port.notifyTaskManager?.();
         await this.load(false);
       } catch (error) {
         console.warn("[sy-homepage] failed to toggle check-in", error);
@@ -13116,6 +13118,9 @@
     <span class="syh-weather__city">${escapeHtml(cityLabel(info.city))}</span>
     <span class="syh-weather__updated">${escapeHtml(this.t("weatherUpdated", time))}</span>
   </div>
+  <div class="syh-weather__source"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">${escapeHtml(
+        this.t("weatherAttribution")
+      )}</a></div>
 </div>`;
     }
     almanacBody() {
@@ -13740,7 +13745,15 @@
     settingDocTaskOnlyTodoDesc: "\u5173\u95ED\u540E\u4E5F\u4F1A\u663E\u793A\u5DF2\u52FE\u9009\u7684\u4EFB\u52A1\u3002",
     settingDocTaskScope: "\u8BFB\u53D6\u8303\u56F4",
     settingDocTaskScopeAll: "\u5168\u90E8\u6587\u6863",
-    settingDocTaskScopeSelected: "\u6307\u5B9A\u7B14\u8BB0\u672C"
+    settingDocTaskScopeSelected: "\u6307\u5B9A\u7B14\u8BB0\u672C",
+    moduleTasksSource: "\u8BFB\u53D6\u4E8B\u9879\u7BA1\u7406",
+    moduleRemindersSource: "\u8BFB\u53D6 Mankeep \u4EBA\u8109",
+    moduleCheckinSource: "\u8BFB\u53D6\u4E8B\u9879\u7BA1\u7406",
+    moduleDocTasksSource: "\u8BFB\u53D6\u6587\u6863\u4EFB\u52A1\u5217\u8868",
+    moduleWeatherSource: "Open-Meteo",
+    settingWash: "\u663E\u793A\u6DE1\u8272\u80CC\u666F",
+    settingWashDesc: "\u5728\u9875\u9762\u9876\u90E8\u663E\u793A\u6DE1\u6DE1\u7684\u4E3B\u9898\u8272\u6E10\u53D8\u80CC\u666F\u3002\u5173\u95ED\u540E\u4F7F\u7528\u7EAF\u8272\u80CC\u666F\u3002",
+    weatherAttribution: "\u5929\u6C14\u6570\u636E\uFF1AOpen-Meteo.com"
   };
 
   // preview/demo.ts
@@ -14013,6 +14026,7 @@
         "reminders",
         "doctask"
       ],
+      showWash: true,
       weatherCity: demoWeather.city,
       customSizes: {
         recent: "2x2",

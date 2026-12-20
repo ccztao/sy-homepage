@@ -101,6 +101,11 @@ export interface DocTaskOptions {
     limit?: number;
 }
 
+export interface HomeLoadOptions {
+    modules?: string[];
+    pageMode?: "classic" | "custom";
+}
+
 interface DocTaskRow {
     id: string;
     content?: string;
@@ -127,7 +132,7 @@ async function loadDocTasks(options: DocTaskOptions = {}): Promise<HomeDocTask[]
         sql<DocTaskRow>(
             "SELECT id, content, markdown, root_id, box, hpath, updated FROM blocks " +
                 `WHERE type = 'i' AND subtype = 't'${stateClause}${boxClause} ` +
-                `ORDER BY updated DESC LIMIT ${limit}`
+                `AND length(trim(content)) > 0 ORDER BY updated DESC LIMIT ${limit}`
         ),
         options.hideManaged === false
             ? Promise.resolve<TaskRecord[]>([])
@@ -165,11 +170,15 @@ async function loadDocTasks(options: DocTaskOptions = {}): Promise<HomeDocTask[]
 export async function loadHomeData(
     limit = 10,
     excludedNotebooks: string[] = [],
-    docTaskOptions: DocTaskOptions = {}
+    docTaskOptions: DocTaskOptions = {},
+    loadOptions: HomeLoadOptions = {}
 ): Promise<HomeData> {
     const excludedClause = excludedNotebooks.length
         ? ` AND box NOT IN (${excludedNotebooks.map(sqlString).join(",")})`
         : "";
+    const selectedModules = loadOptions.modules || [];
+    const customMode = loadOptions.pageMode !== "classic";
+    const need = (id: string) => customMode && (selectedModules.length === 0 || selectedModules.includes(id));
     const [notebookResult, counts, statsRows, favoriteRows, modifiedRows, heatRows, dailyRows, tasks, reminders, checkins, docTasks] = await Promise.all([
         api<{ notebooks?: RawNotebook[] }>("/api/notebook/lsNotebooks"),
         sql("SELECT box, COUNT(*) AS c FROM blocks WHERE type = 'd' GROUP BY box"),
@@ -190,17 +199,21 @@ export async function loadHomeData(
             `SELECT id, content, box, hpath, updated, ial FROM blocks ` +
                 `WHERE type = 'd' AND content != ''${excludedClause} ORDER BY updated DESC LIMIT 60`
         ),
-        sql<{ day: string; c: number }>(
-            `SELECT substr(updated, 1, 8) AS day, COUNT(*) AS c FROM blocks ` +
-                `WHERE type = 'd'${excludedClause} GROUP BY day`
-        ),
-        sql<{ id: string; content: string }>(
-            `SELECT id, content FROM blocks WHERE type = 'd' AND content GLOB '????-??-??'`
-        ),
-        loadTasks(),
-        loadReminders(),
-        loadCheckins(),
-        loadDocTasks(docTaskOptions),
+        need("heatmap")
+            ? sql<{ day: string; c: number }>(
+                  `SELECT substr(updated, 1, 8) AS day, COUNT(*) AS c FROM blocks ` +
+                      `WHERE type = 'd'${excludedClause} GROUP BY day`
+              )
+            : Promise.resolve([] as { day: string; c: number }[]),
+        need("calendar")
+            ? sql<{ id: string; content: string }>(
+                  `SELECT id, content FROM blocks WHERE type = 'd' AND content GLOB '????-??-??'`
+              )
+            : Promise.resolve([] as { id: string; content: string }[]),
+        need("tasks") ? loadTasks() : Promise.resolve([] as HomeTask[]),
+        need("reminders") ? loadReminders() : Promise.resolve([] as Reminder[]),
+        need("checkin") ? loadCheckins() : Promise.resolve([] as HomeCheckin[]),
+        need("doctask") ? loadDocTasks(docTaskOptions) : Promise.resolve([] as HomeDocTask[]),
     ]);
 
     const rawNotebooks = (notebookResult?.notebooks || []).filter(item => item && item.id && !item.closed);
@@ -434,7 +447,7 @@ async function loadCheckins(): Promise<HomeCheckin[]> {
                 target,
                 unit: item.unit?.trim() || "次",
                 count,
-                success: !!record?.success,
+                success: count >= target,
             };
         });
 }
@@ -446,18 +459,20 @@ export async function toggleCheckin(id: string, date: string): Promise<void> {
     if (!item) throw new Error("check-in not found");
     const records = { ...(item.records || {}) };
     const record = records[date];
-    if (record?.success) {
+    const target = Math.max(1, Number(item.target) || Number(record?.target) || 1);
+    const count = Math.max(0, Number(record?.count) || 0);
+    const done = Boolean(record) && count >= target;
+    if (done) {
         delete records[date];
     } else {
-        const target = Math.max(1, Number(item.target) || Number(record?.target) || 1);
-        const count = Math.max(0, Number(record?.count) || 0) + 1;
+        const next = count + 1;
         const at = Date.now();
         records[date] = {
             ...(record || {}),
             at,
-            count,
+            count: next,
             target,
-            success: true,
+            success: next >= target,
             events: [...(record?.events || []), { at, mood: null }],
         };
     }

@@ -1102,7 +1102,6 @@ export class HomeView {
             await this.port.setTaskDone(id, true);
             if (this.data) this.data.tasks = this.data.tasks.filter(task => task.id !== id);
             this.renderCustom();
-            this.port.notifyTaskManager?.();
             void this.load(false);
         } catch (error) {
             console.warn("[sy-homepage] failed to complete task", error);
@@ -1112,7 +1111,6 @@ export class HomeView {
     }
 
     private async refreshTasks(): Promise<void> {
-        this.port.notifyTaskManager?.();
         await this.load(false);
     }
 
@@ -1201,7 +1199,6 @@ export class HomeView {
                 now.getDate()
             ).padStart(2, "0")}`;
             await this.port.toggleCheckin(id, date);
-            this.port.notifyTaskManager?.();
             await this.load(false);
         } catch (error) {
             console.warn("[sy-homepage] failed to toggle check-in", error);
@@ -1254,6 +1251,9 @@ export class HomeView {
     <span class="syh-weather__city">${escapeHtml(cityLabel(info.city))}</span>
     <span class="syh-weather__updated">${escapeHtml(this.t("weatherUpdated", time))}</span>
   </div>
+  <div class="syh-weather__source"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">${escapeHtml(
+      this.t("weatherAttribution")
+  )}</a></div>
 </div>`;
     }
 

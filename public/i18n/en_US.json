@@ -180,5 +180,6 @@
   "moduleDocTasksSource": "Document task blocks",
   "moduleWeatherSource": "Open-Meteo",
   "settingWash": "Show soft background",
-  "settingWashDesc": "Show a faint theme-color wash at the top of the page. Turn off for a plain background."
+  "settingWashDesc": "Show a faint theme-color wash at the top of the page. Turn off for a plain background.",
+  "weatherAttribution": "Weather data by Open-Meteo.com"
 }

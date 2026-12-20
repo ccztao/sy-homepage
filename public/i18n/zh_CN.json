@@ -180,5 +180,6 @@
   "moduleDocTasksSource": "读取文档任务列表",
   "moduleWeatherSource": "Open-Meteo",
   "settingWash": "显示淡色背景",
-  "settingWashDesc": "在页面顶部显示淡淡的主题色渐变背景。关闭后使用纯色背景。"
+  "settingWashDesc": "在页面顶部显示淡淡的主题色渐变背景。关闭后使用纯色背景。",
+  "weatherAttribution": "天气数据：Open-Meteo.com"
 }
