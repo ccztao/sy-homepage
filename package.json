@@ -1,6 +1,6 @@
 {
   "name": "sy-homepage",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "private": true,
   "type": "module",
   "description": "SiYuan plugin: a calm home page for your notes",
@@ -9,7 +9,9 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "package": "npm run build && node scripts/package.mjs",
-    "preview": "vite build && esbuild preview/demo.ts --bundle --format=iife --alias:siyuan=./preview/siyuan-stub.ts --outfile=preview/demo.js"
+    "preview": "vite build && esbuild preview/demo.ts --bundle --format=iife --alias:siyuan=./preview/siyuan-stub.ts --outfile=preview/demo.js",
+    "test": "esbuild tests/checkin.test.ts --bundle --platform=node --format=esm --outfile=tmp/checkin.test.mjs && node --test tmp/checkin.test.mjs",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

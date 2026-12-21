@@ -2,6 +2,7 @@ import { Dialog, Plugin, expandDocTree, openTab, platformUtils, showMessage } fr
 import "./styles.scss";
 import { createDocument, ensureDailyNote, loadHomeData, searchDocuments, setDocumentFavorite, setTaskDone, toggleCheckin } from "./home/api";
 import { loadWeather } from "./home/weather";
+import { isCheckinDone } from "./home/checkin";
 import { SYH_ICONS } from "./home/icons";
 import { createT, isChineseLocale, type T } from "./home/i18n";
 import { NewDocDialog } from "./home/newDoc";
@@ -14,7 +15,7 @@ const TAB_TYPE = "home";
 const SETTINGS_FILE = "settings.json";
 
 export default class HomepagePlugin extends Plugin {
-    readonly version = "0.2.10";
+    readonly version = "0.2.11";
     t!: T;
     settings: HomeSettings = { ...DEFAULT_SETTINGS };
 
@@ -184,16 +185,23 @@ export default class HomepagePlugin extends Plugin {
                 }
             },
             toggleCheckin: async (id, date) => {
-                const store = findTaskManagerPlugin()?.store;
-                if (store && typeof store.getCheckin === "function" && typeof store.toggleCheckin === "function") {
+                const plugin = findTaskManagerPlugin();
+                const store = plugin?.store;
+                if (store && typeof store.getCheckin === "function") {
                     const checkin = store.getCheckin(id);
                     const current = checkin?.records?.[date];
                     const target = Math.max(1, Number(current?.target) || Number(checkin?.target) || 1);
-                    const done = Boolean(current) && (Number(current?.count) || 0) >= target;
-                    if (done && typeof store.clearCheckin === "function") store.clearCheckin(id, date);
-                    else store.toggleCheckin(id, date);
-                    if (typeof store.flush === "function") await store.flush();
-                    return;
+                    const done = Boolean(current) && isCheckinDone(current?.count, target);
+                    if (plugin && typeof plugin.setCheckinChecked === "function") {
+                        await plugin.setCheckinChecked(id, date, !done);
+                        return;
+                    }
+                    if (typeof store.toggleCheckin === "function") {
+                        if (done && typeof store.clearCheckin === "function") store.clearCheckin(id, date);
+                        else store.toggleCheckin(id, date);
+                        if (typeof store.flush === "function") await store.flush();
+                        return;
+                    }
                 }
                 await toggleCheckin(id, date);
             },

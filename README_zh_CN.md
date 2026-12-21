@@ -4,8 +4,10 @@
 
 ![精简模式](preview.png)
 
-## 最近更新（0.2.10）
+## 最近更新（0.2.11）
 
+- **打卡日志**：首页打卡优先调用事项管理 0.3.22+ 的 `setCheckinChecked`，打卡/撤销时同步写入或删除事项管理的打卡日志块；旧版自动回退。
+- **工程**：新增打卡目标单测（`npm test`）与 Release 脚本（`npm run release`）。
 - **修复**：打卡按目标次数判断完成；待办完成改走事项管理 store，避免覆盖未保存修改。
 - **性能**：首页按启用模块懒加载，文档任务关闭时不再扫描文档。
 - **其他**：文档任务过滤空任务；`npm run preview` 修复；天气补 Open-Meteo 署名。
@@ -37,7 +39,7 @@
 | 黄历 | 农历、干支、宜忌与节气（内置 lunar-javascript）。 |
 | 待办 | 读取「事项管理」`sy-task-manage` 的未完成事项；勾选后立即本地更新并通知事项管理刷新，写回 `tasks.json`；标题栏可手动刷新；点击跳转关联文档或项目文档。 |
 | 纪念日 / 生日 | 只读读取 Mankeep `siyuan-mankeep` 的纪念日与生日；默认 30 天窗口。 |
-| 打卡 | 读取「事项管理」的今日打卡；显示今日进度与目标，点击打卡或撤销后立即同步回事项管理；标题栏可刷新。 |
+| 打卡 | 读取「事项管理」的今日打卡；显示今日进度与目标，点击打卡或撤销后立即同步回事项管理；日志块需要事项管理 0.3.22+；标题栏可刷新。 |
 | 文档任务 | 可选、只读读取文档中的任务列表块；支持全部/指定笔记本、只显示未完成、按 blockId 隐藏事项管理已有任务；点击打开对应文档，不依赖事项管理。 |
 | 天气 | 手动设置城市后读取 Open-Meteo 实时天气；显示温度、天气、最高/最低、体感、湿度与风速；30 分钟缓存，标题栏可刷新。 |
 
@@ -99,9 +101,20 @@
 
 - 待办读取 `data/storage/petal/sy-task-manage/tasks.json` 与 `projects.json`，展示 `status = todo` 的事项；勾选完成会回写 `tasks.json`（status/completedAt/updatedAt），点击可打开关联文档或项目文档；未安装事项管理时为空。
 - 文档任务读取 `blocks` 中 `type = i`、`subtype = t` 的未完成列表块；默认只读，点击打开对应文档。可在设置中限定笔记本，装了事项管理时按 `blockId` 去重。默认关闭，不依赖事项管理。
-- 打卡读取 `data/storage/petal/sy-task-manage/checkins.json`，展示未归档打卡项当天的进度；点击打卡/撤销会优先调用事项管理的内存 store，让它的界面和记录同步，未运行时回退到写入 `checkins.json`。
+- 打卡读取 `data/storage/petal/sy-task-manage/checkins.json`，展示未归档打卡项当天的进度；点击打卡/撤销会优先调用事项管理 0.3.22+ 的 `setCheckinChecked`，同步写入/删除日志块并刷新其界面；旧版事项管理回退到内存 store，未运行时回退到写入 `checkins.json`。
 - 纪念日读取 `data/storage/petal/siyuan-mankeep/anniversaries.json`；生日读取 Mankeep 的原生属性视图（`settings.json` 中的 `avId` 与生日字段）；默认窗口 30 天，只读；未安装 Mankeep 时为空。
 - 日历点击空白日期时，会沿用最近日记的笔记本与路径创建 `YYYY-MM-DD` 日记文档；已有日记则直接打开。
+
+## 发版
+
+1. 先在 GitHub Desktop 推送源码。
+2. 设置 `GITHUB_TOKEN`（需要 repo 权限），运行：
+
+```bash
+GITHUB_TOKEN=... npm run release
+```
+
+脚本会构建、打包、校验远端 `main`，创建 `vX.Y.Z` Release 并上传 `release/package.zip`。
 
 ## 许可
 

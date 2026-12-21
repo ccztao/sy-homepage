@@ -2,6 +2,7 @@ import { fetchSyncPost } from "siyuan";
 import { Lunar, Solar } from "lunar-javascript";
 import { parentPath } from "./format";
 import type { DailyNote, HeatDay, HomeCheckin, HomeData, HomeDocTask, HomeStats, HomeTask, NotebookInfo, RecentDoc, Reminder, SearchHit, SearchResult } from "./types";
+import { isCheckinDone } from "./checkin";
 
 interface RawNotebook {
     id: string;
@@ -447,7 +448,7 @@ async function loadCheckins(): Promise<HomeCheckin[]> {
                 target,
                 unit: item.unit?.trim() || "次",
                 count,
-                success: count >= target,
+                success: isCheckinDone(count, target),
             };
         });
 }
@@ -461,7 +462,7 @@ export async function toggleCheckin(id: string, date: string): Promise<void> {
     const record = records[date];
     const target = Math.max(1, Number(item.target) || Number(record?.target) || 1);
     const count = Math.max(0, Number(record?.count) || 0);
-    const done = Boolean(record) && count >= target;
+    const done = Boolean(record) && isCheckinDone(count, target);
     if (done) {
         delete records[date];
     } else {
@@ -472,7 +473,7 @@ export async function toggleCheckin(id: string, date: string): Promise<void> {
             at,
             count: next,
             target,
-            success: next >= target,
+            success: isCheckinDone(next, target),
             events: [...(record?.events || []), { at, mood: null }],
         };
     }
